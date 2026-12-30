@@ -1029,6 +1029,28 @@ namespace sdk_wrapper {
         return nullptr;
     }
 
+    SDK_WRAPPER_API const char* SDK_WRAPPER_CALL RoomManager_UpdateSelfNameCard(const char* jstr, const char* cbid, char* buf)
+    {
+        if (!CheckClientInitOrNot(cbid)) return nullptr;
+        string local_cbid = cbid ? cbid : "";
+        Document d; d.Parse(jstr);
+        string room_id = GetJsonValue_String(d, "roomId", "");
+        string name_card = GetJsonValue_String(d, "nameCard", "");
+        thread t([=]() {
+            EMError error;
+            CLIENT->getChatroomManager().updateSelfNameCard(room_id, name_card, error);
+            if (EMError::EM_NO_ERROR == error.mErrorCode) {
+                string call_back_jstr = MyJson::ToJsonWithSuccess(local_cbid.c_str());
+                CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            } else {
+                string call_back_jstr = MyJson::ToJsonWithError(local_cbid.c_str(), error.mErrorCode, error.mDescription.c_str());
+                CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            }
+        });
+        t.detach();
+        return nullptr;
+    }
+
     SDK_WRAPPER_API const char* SDK_WRAPPER_CALL RoomManager_RunDelegateTester(const char* jstr, const char* cbid = nullptr, char* buf = nullptr)
     {
         if (nullptr != gRoomManagerListener) {
@@ -1050,8 +1072,6 @@ namespace sdk_wrapper {
             std::vector<std::string> members;
             members.push_back("user1");
             members.push_back("user2");
-
-            gRoomManagerListener->onAddMutesFromChatroom(room, members, 123456);
 
             std::map<std::string, int64_t> mutes;
             mutes["user1"] = 1234567890;

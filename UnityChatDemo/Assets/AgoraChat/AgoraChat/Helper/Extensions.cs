@@ -520,6 +520,7 @@ namespace AgoraChat
                 case MultiDevicesOperation.GROUP_REMOVE_USER_WHITE_LIST: return 31;
                 case MultiDevicesOperation.GROUP_ALL_BAN: return 32;
                 case MultiDevicesOperation.GROUP_REMOVE_ALL_BAN: return 33;
+                case MultiDevicesOperation.GROUP_UPDATED: return 34;
                 case MultiDevicesOperation.THREAD_CREATE: return 40;
                 case MultiDevicesOperation.THREAD_DESTROY: return 41;
                 case MultiDevicesOperation.THREAD_JOIN: return 42;
@@ -534,6 +535,8 @@ namespace AgoraChat
                 case MultiDevicesOperation.CONVERSATION_DELETED: return 62;
                 case MultiDevicesOperation.CONVERSATION_MARK: return 63;
                 case MultiDevicesOperation.CONVERSATION_MUTE_INFO_CHANGED: return 64;
+                case MultiDevicesOperation.CONVERSATION_UNREAD_MESSAGECOUNT_CLEARED: return 65;
+                case MultiDevicesOperation.ALL_CONVERSATION_UNREAD_MESSAGECOUNT_CLEARED: return 66;
                 default:
                     return -1;
             }
@@ -573,6 +576,7 @@ namespace AgoraChat
                 case 31: return MultiDevicesOperation.GROUP_REMOVE_USER_WHITE_LIST;
                 case 32: return MultiDevicesOperation.GROUP_ALL_BAN;
                 case 33: return MultiDevicesOperation.GROUP_REMOVE_ALL_BAN;
+                case 34: return MultiDevicesOperation.GROUP_UPDATED;
                 case 40: return MultiDevicesOperation.THREAD_CREATE;
                 case 41: return MultiDevicesOperation.THREAD_DESTROY;
                 case 42: return MultiDevicesOperation.THREAD_JOIN;
@@ -587,6 +591,8 @@ namespace AgoraChat
                 case 62: return MultiDevicesOperation.CONVERSATION_DELETED;
                 case 63: return MultiDevicesOperation.CONVERSATION_MARK;
                 case 64: return MultiDevicesOperation.CONVERSATION_MUTE_INFO_CHANGED;
+                case 65: return MultiDevicesOperation.CONVERSATION_UNREAD_MESSAGECOUNT_CLEARED;
+                case 66: return MultiDevicesOperation.ALL_CONVERSATION_UNREAD_MESSAGECOUNT_CLEARED;
                 default: return MultiDevicesOperation.UNKNOWN;
             }
         }

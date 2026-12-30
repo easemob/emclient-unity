@@ -47,7 +47,7 @@ namespace AgoraChat
         {
             if (IClient.IsInit)
             {
-                if (SDKClient.Instance.IsLoggedIn)
+                if (!string.IsNullOrEmpty(SDKClient.Instance.CurrentUsername))
                 {
                     SDKClient.Instance.Logout(false);
                 }

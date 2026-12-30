@@ -883,10 +883,11 @@ namespace sdk_wrapper {
         Document d; d.Parse(jstr);
         string group_id = GetJsonValue_String(d, "groupId", "");
         bool fetchMembers = GetJsonValue_Bool(d, "fetchMembers", true);
+        bool fetchNameCard = GetJsonValue_Bool(d, "fetchNameCard", false);
 
         thread t([=]() {
             EMError error;
-            EMGroupPtr result = CLIENT->getGroupManager().fetchGroupSpecification(group_id, error, fetchMembers);
+            EMGroupPtr result = CLIENT->getGroupManager().fetchGroupSpecification(group_id, error, fetchMembers, nullptr, fetchNameCard);
 
             if (EMError::EM_NO_ERROR == error.mErrorCode) {
 
@@ -1612,6 +1613,106 @@ namespace sdk_wrapper {
         return nullptr;
     }
 
+    SDK_WRAPPER_API const char* SDK_WRAPPER_CALL GroupManager_UpdateGroupOptions(const char* jstr, const char* cbid, char* buf)
+    {
+        if (!CheckClientInitOrNot(cbid)) return nullptr;
+        string local_cbid = cbid ? cbid : "";
+        Document d; d.Parse(jstr);
+        string group_id = GetJsonValue_String(d, "groupId", "");
+        int options_mask = GetJsonValue_Int(d, "optionsMask", 0);
+        EMMucSetting setting;
+        if (d.HasMember("options") && d["options"].IsObject()) {
+            const Value& opt = d["options"];
+            if (opt.HasMember("isPublic") && opt["isPublic"].IsBool()) setting.setIsPublic(opt["isPublic"].GetBool());
+            if (opt.HasMember("joinApprovalRequired") && opt["joinApprovalRequired"].IsBool()) setting.setJoinApprovalRequired(opt["joinApprovalRequired"].GetBool());
+            if (opt.HasMember("allowInvites") && opt["allowInvites"].IsBool()) setting.setAllowInvites(opt["allowInvites"].GetBool());
+            if (opt.HasMember("maxCount") && opt["maxCount"].IsInt()) setting.setMaxUserCount(opt["maxCount"].GetInt());
+            if (opt.HasMember("inviteNeedConfirm") && opt["inviteNeedConfirm"].IsBool()) setting.setInviteNeedConfirm(opt["inviteNeedConfirm"].GetBool());
+            if (opt.HasMember("ext") && opt["ext"].IsString()) setting.setExtension(opt["ext"].GetString());
+        }
+        thread t([=]() {
+            EMError error;
+            EMGroupPtr result = CLIENT->getGroupManager().updateGroupOptions(group_id, options_mask, setting, error);
+            if (EMError::EM_NO_ERROR == error.mErrorCode) {
+                string json = Group::ToJson(result);
+                string call_back_jstr = MyJson::ToJsonWithSuccessResult(local_cbid.c_str(), json.c_str());
+                CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            } else {
+                string call_back_jstr = MyJson::ToJsonWithError(local_cbid.c_str(), error.mErrorCode, error.mDescription.c_str());
+                CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            }
+        });
+        t.detach();
+        return nullptr;
+    }
+
+    SDK_WRAPPER_API const char* SDK_WRAPPER_CALL GroupManager_UpdateSelfNameCard(const char* jstr, const char* cbid, char* buf)
+    {
+        if (!CheckClientInitOrNot(cbid)) return nullptr;
+        string local_cbid = cbid ? cbid : "";
+        Document d; d.Parse(jstr);
+        string group_id = GetJsonValue_String(d, "groupId", "");
+        string name_card = GetJsonValue_String(d, "nameCard", "");
+        thread t([=]() {
+            EMError error;
+            CLIENT->getGroupManager().updateSelfNameCard(group_id, name_card, error);
+            if (EMError::EM_NO_ERROR == error.mErrorCode) {
+                string call_back_jstr = MyJson::ToJsonWithSuccess(local_cbid.c_str());
+                CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            } else {
+                string call_back_jstr = MyJson::ToJsonWithError(local_cbid.c_str(), error.mErrorCode, error.mDescription.c_str());
+                CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            }
+        });
+        t.detach();
+        return nullptr;
+    }
+
+    SDK_WRAPPER_API const char* SDK_WRAPPER_CALL GroupManager_FetchNameCards(const char* jstr, const char* cbid, char* buf)
+    {
+        if (!CheckClientInitOrNot(cbid)) return nullptr;
+        string local_cbid = cbid ? cbid : "";
+        Document d; d.Parse(jstr);
+        string group_id = GetJsonValue_String(d, "groupId", "");
+        vector<string> user_ids;
+        if (d.HasMember("userIds") && d["userIds"].IsArray()) {
+            user_ids = MyJson::FromJsonObjectToVector(d["userIds"]);
+        }
+        thread t([=]() {
+            EMError error;
+            EMMucMemberInfoList name_cards;
+            CLIENT->getGroupManager().fetchNameCards(group_id, user_ids, name_cards, error);
+            if (EMError::EM_NO_ERROR == error.mErrorCode) {
+                StringBuffer s;
+                Writer<StringBuffer> writer(s);
+                Group::ToJsonObject(writer, name_cards);
+                string json = s.GetString();
+                string call_back_jstr = MyJson::ToJsonWithSuccessResult(local_cbid.c_str(), json.c_str());
+                CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            } else {
+                string call_back_jstr = MyJson::ToJsonWithError(local_cbid.c_str(), error.mErrorCode, error.mDescription.c_str());
+                CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            }
+        });
+        t.detach();
+        return nullptr;
+    }
+
+    SDK_WRAPPER_API const char* SDK_WRAPPER_CALL GroupManager_GetGroupMemberNameCardFromCache(const char* jstr, const char* cbid, char* buf)
+    {
+        if (!CheckClientInitOrNot(nullptr)) return nullptr;
+        Document d; d.Parse(jstr);
+        string group_id = GetJsonValue_String(d, "groupId", "");
+        string user_id = GetJsonValue_String(d, "userId", "");
+        string name_card = CLIENT->getGroupManager().getGroupMemberNameCardFromCache(group_id, user_id);
+        JSON_STARTOBJ
+        writer.Key("ret");
+        writer.String(name_card.c_str());
+        JSON_ENDOBJ
+        string json = s.GetString();
+        return CopyToPointer(json);
+    }
+
     SDK_WRAPPER_API const char* SDK_WRAPPER_CALL GroupManager_RunDelegateTester(const char* jstr, const char* cbid = nullptr, char* buf = nullptr)
     {
         if (nullptr != gGroupManagerListener) {
@@ -1646,8 +1747,6 @@ namespace sdk_wrapper {
             gGroupManagerListener->onAddAdminFromGroup(groupPtr, "admin");
             gGroupManagerListener->onRemoveAdminFromGroup(groupPtr, "admin");
             gGroupManagerListener->onAssignOwnerFromGroup(groupPtr, "newOwner", "oldOwner");
-            gGroupManagerListener->onMemberJoinedGroup(groupPtr, "join_member");
-            gGroupManagerListener->onMemberLeftGroup(groupPtr, "left_member");
             gGroupManagerListener->onMembersJoinedGroup(groupPtr, members);
             gGroupManagerListener->onMembersLeftGroup(groupPtr, members);
             gGroupManagerListener->onUpdateAnnouncementFromGroup(groupPtr, "updated announcement");

@@ -145,19 +145,6 @@ namespace AgoraChat
 
         /**
          * \~chinese
-         * 是否已经登录。
-         * - `true`: 已登录；
-         * - `false`：未登录。
-         *
-         * \~english
-         * Whether the current user is logged into the chat app.
-         * - `true`: Yes.
-         * - `false`: No. The current user is not logged into the chat app yet.
-         */
-        public bool IsLoggedIn { get => _clientImpl.IsLoggedIn(); }
-
-        /**
-         * \~chinese
          * SDK 是否连接到服务器。
          * - `true`: 已连接；
          * - `false`：未连接。
@@ -168,6 +155,31 @@ namespace AgoraChat
          * - `false`: No.
          */
         public bool IsConnected { get => _clientImpl.IsConnected(); }
+
+        /**
+         * \~chinese
+         * 获取当前 SDK 连接状态（已断开/连接中/已连接）。
+         *
+         * \~english
+         * Gets the current SDK connection state (Disconnected / Connecting / Connected).
+         */
+        public ConnectionState ConnectionState { get => _clientImpl.ConnectionState(); }
+
+        /**
+         * \~chinese
+         * 获取经 NTP 校准后的当前时间戳（毫秒）。
+         *
+         * @return 校准后的 Unix 时间戳（毫秒）。
+         *
+         * \~english
+         * Gets the NTP-corrected current timestamp in milliseconds.
+         *
+         * @return The corrected Unix timestamp in milliseconds.
+         */
+        public long GetCorrectedTimestampMs()
+        {
+            return _clientImpl.GetCorrectedTimestampMs();
+        }
 
         /**
          * \~chinese
@@ -256,112 +268,26 @@ namespace AgoraChat
 
         /**
          * \~chinese
-         * 创建账号。
-         *
-         * 该方法不推荐使用，建议调用相应的 RESTful 方法。
-         *
-         * 异步方法。
-         *
-         * @param userId  用户 ID。该参数必填。用户 ID 不能超过 64 个字符，支持以下类型的字符：
-         * - 26 个小写英文字母 a-z
-         * - 26 个大写英文字母 A-Z
-         * - 10 个数字 0-9
-         * - "_", "-", "."
-         * 
-         * 用户 ID 不区分大小写，大写字母会自动转换为小写字母。
-         * 
-         * 用户的电子邮件地址和 UUID 不能作为用户 ID。
-         * 
-         * 可通过以下格式的正则表达式设置用户 ID：^[a-zA-Z0-9_-]+$。
-         * 
-         * @param password  密码，长度不超过 64 个字符。该参数必填。
-         * @param callback    创建结果回调，详见 {@link CallBack}。                             
-         *
-         * \~english
-         * Creates a new user.
-         *
-         * This method is not recommended and you are advised to call the RESTful API.
-         *
-         * This is an asynchronous method.
-         *
-         * @param userId The user ID. Ensure that you set this parameter.
-         * 
-         * The user ID can contain a maximum of 64 characters of the following types:
-         * - 26 lowercase English letters (a-z);
-         * - 26 uppercase English letters (A-Z);
-         * - 10 numbers (0-9);
-         * - "_", "-", "."
-         * 
-         * The user ID is case-insensitive, so Aa and aa are the same user ID. 
-         * 
-         * The email address or the UUID of the user cannot be used as the user ID.
-         * 
-         * You can also set the user ID using a regular expression in the format of ^[a-zA-Z0-9_-]+$. 
-         * 
-         * @param password The password. The password can contain a maximum of 64 characters. Ensure that you set this parameter.
-         * @param callback  The creation result callback. See {@link CallBack}.          
-         *             
-         */
-        public void CreateAccount(string userId, string password, CallBack callback = null)
-        {
-            _clientImpl.CreateAccount(userId, password, callback);
-        }
-
-        /**
-         * \~chinese
-         * 使用密码或 token 登录服务器。
-         *
-         * 异步方法。
-         *
-         * @param userId        用户 ID，必填。
-         * @param pwdOrToken    用户密码或者 token。 该参数必填。
-         * @param isToken       是否通过 token 登录。
-         *                      - `true`：通过 token 登录。
-         *                      - （默认） `false`：通过密码登录。
-         * @param callback        登录结果回调，详见 {@link CallBack}。
-         *
-         * \~english
-         * Logs in to the chat server with a password or token.
-         *
-         * This is an asynchronous method.
-         *
-         * @param userId 		The user ID. Ensure that you set this parameter.
-         * @param pwdOrToken 	The password or token of the user. Ensure that you set this parameter.
-         * @param isToken       Whether to log in with a token or a password.
-         *                      - `true`：Log in with a token.
-         *                      - (Default) `false`：Log in with a password.
-         * @param callback 	    The login result callback. See {@link CallBack}.
-         *
-         */
-        [Obsolete]
-        public void Login(string userId, string pwdOrToken, bool isToken = false, CallBack callback = null)
-        {
-            _clientImpl.Login(userId, pwdOrToken, isToken, callback);
-        }
-
-        /**
-         * \~chinese
-         * 使用密码或 token 登录服务器。
+         * 使用用户 ID 和 Token 登录服务器（5.x 统一 Token 登录）。
          *
          * 异步方法。
          *
          * @param userId        用户 ID，必填。
          * @param token         token。 该参数必填。
-         * @param callback        登录结果回调，详见 {@link CallBack}。
+         * @param callback      登录结果回调，详见 {@link CallBack}。
          *
          * \~english
-         * Logs in to the chat server with a password or token.
+         * Logs in to the chat server with user ID and token (5.x unified token login).
          *
          * This is an asynchronous method.
          *
          * @param userId 		The user ID. Ensure that you set this parameter.
          * @param token     	The token of the user. Ensure that you set this parameter.
          * @param callback 	    The login result callback. See {@link CallBack}.
-         *
          */
         public void LoginWithToken(string userId, string token, CallBack callback = null)
         {
-            _clientImpl.Login(userId, token, true, callback);
+            _clientImpl.LoginWithToken(userId, token, callback);
         }
 
         /**
@@ -394,62 +320,23 @@ namespace AgoraChat
         }
 
         /**
-        * \~chinese
-        * 通过用户 ID 和声网 token 登录 chat 服务器。
-
-        * 通过用户 ID 和密码登录 chat 服务器，详见 {@link #Login(string, string, bool, CallBack))}。
-        *
-        * 异步方法。
-        *
-        * 此方法已过时，建议使用Login方法
-        *
-        * @param userId        用户 ID，必填。
-        * @param token         声网 token，必填。
-        * @param callback      登录结果回调，详见 {@link CallBack}。
-        *
-        * \~english
-        * Logs in to the chat server with the user ID and an Agora token.
-        * 
-        * You can also log in to the chat server with the user ID and a password. See {@link #Login(string, string, bool, CallBack)}.
-        *
-        * This an asynchronous method.
-        *
-        * This method is obsolete; it is recommended to use the 'Login' method.
-        *
-        * @param userId        The user ID. Ensure that you set this parameter.
-        * @param token         The Agora token. Ensure that you set this parameter.
-        * @param callback      The login result callback. See {@link CallBack}.
-        *
-        */
-        [Obsolete]
-        public void LoginWithAgoraToken(string userId, string token, CallBack callback = null)
-        {
-            _clientImpl.LoginWithAgoraToken(userId, token, callback);
-        }
-
-        /**
          * \~chinese
-         * 更新声网 token。
+         * 退出登录（可指定是否等待服务端确认）。
          *
-         * 当用户通过声网 token 登录时，在 {@link IConnectionDelegate} 回调中收到 token 即将过期的通知时可更新 token，避免因 token 失效产生未知问题。
-         *
-         * 此方法已过时，建议使用 RenewToken 方法
-         *
-         * @param token 新的声网 token。
+         * @param unbindDeviceToken 退出时是否将设备与推送 token 解绑。
+         * @param waitServerAck     是否等待服务端确认后再返回。
+         * @param callback          退出结果回调，详见 {@link CallBack}。
          *
          * \~english
-         * Renews the Agora token.
+         * Logs out of the chat service with an option to wait for server acknowledgement.
          *
-         * If you log in with an Agora token and are notified by a callback method {@link IConnectionDelegate} that the token is to be expired, you can call this method to update the token to avoid unknown issues caused by an invalid token.
-         *
-         * This method is deprecated. Use the 'RenewToken' method instead.
-         *
-         * @param token The new Agora token.
+         * @param unbindDeviceToken Whether to unbind the device push token upon logout.
+         * @param waitServerAck     Whether to wait for server acknowledgement before returning.
+         * @param callback          The logout result callback. See {@link CallBack}.
          */
-        [Obsolete]
-        public void RenewAgoraToken(string token)
+        public void Logout(bool unbindDeviceToken, bool waitServerAck, CallBack callback = null)
         {
-            _clientImpl.RenewToken(token);
+            _clientImpl.Logout(unbindDeviceToken, waitServerAck, callback);
         }
 
         /**
@@ -479,32 +366,6 @@ namespace AgoraChat
          * 异步方法。
          *
          * @param userId        用户 ID。
-         * @param password      密码。
-         * @param callBack 		结果回调，成功时回调 {@link ValueCallBack#OnSuccessValue(Object)}，返回设备信息列表；
-         * 						失败时回调 {@link ValueCallBack#onError(int, String)}。
-         *
-         * \~english
-         * Gets the list of currently logged-in devices of a specified account.
-         *
-         * This is an asynchronous method.
-         *
-         * @param userId        The user ID.
-         * @param password      The password.
-         * @param callBack		The completion callback. If this call succeeds, calls {@link ValueCallBack#OnSuccessValue(Object)} to show device information list;
-         * 						if this call fails, calls {@link ValueCallBack#onError(int, String)}.
-         */
-        public void GetLoggedInDevicesFromServer(string userId, string password, ValueCallBack<List<DeviceInfo>> callback = null)
-        {
-            _clientImpl.GetLoggedInDevicesFromServer(userId, password, callback);
-        }
-
-        /**
-         * \~chinese
-         * 获取指定账号下登录的在线设备列表。
-         *
-         * 异步方法。
-         *
-         * @param userId        用户 ID。
          * @param token         Token。
          * @param callBack 		结果回调，成功时回调 {@link ValueCallBack#OnSuccessValue(Object)}，返回设备信息列表；
          * 						失败时回调 {@link ValueCallBack#onError(int, String)}。
@@ -525,38 +386,10 @@ namespace AgoraChat
         }
 
         /**
-         * \~chinese
-         * 将指定账号登录的指定设备踢下线。
-         *
-         * 可通过 {@link #GetLoggedInDevicesFromServer()} 方法获取设备信息 {@link DeviceInfo}。
-         *
-         * 异步方法。
-         *
-         * @param userId    用户 ID。
-         * @param password  用户的密码。
-         * @param resource  设备 ID, 见 {@link DeviceInfo#Resource}。
-         *
-         * \~english
-         * Forces the specified account to log out from the specified device.
-         *
-         * You can call {@link GetLoggedInDevicesFromServer()} to get the device information {@link DeviceInfo}.
-         *
-         * This is an asynchronous method.
-         *
-         * @param userId   The user ID.
-         * @param password The password.
-         * @param resource The device ID. See {@link DeviceInfo#Resource}.
-         */
-        public void KickDevice(string userId, string password, string resource, CallBack callback = null)
-        {
-            _clientImpl.KickDevice(userId, password, resource, callback);
-        }
-
-        /**
         * \~chinese
         * 将指定账号登录的指定设备踢下线。
         *
-        * 可通过 {@link #GetLoggedInDevicesFromServer()} 方法获取设备信息 {@link DeviceInfo}。
+        * 可通过 {@link #GetLoggedInDevicesFromServerWithToken()} 方法获取设备信息 {@link DeviceInfo}。
         *
         * 异步方法。
         *
@@ -567,7 +400,7 @@ namespace AgoraChat
         * \~english
         * Forces the specified account to log out from the specified device.
         *
-        * You can call {@link GetLoggedInDevicesFromServer()} to get the device information {@link DeviceInfo}.
+        * You can call {@link GetLoggedInDevicesFromServerWithToken()} to get the device information {@link DeviceInfo}.
         *
         * This is an asynchronous method.
         *
@@ -578,30 +411,6 @@ namespace AgoraChat
         public void KickDeviceWithToken(string userId, string token, string resource, CallBack callback = null)
         {
             _clientImpl.KickDeviceWithToken(userId, token, resource, callback);
-        }
-
-        /**
-         * \~chinese
-         * 将指定账号登录的所有设备都踢下线。
-         *
-         * 异步方法。
-         *
-         * @param userId   用户 ID。
-         * @param password 密码。
-         * @param callback	操作结果回调，详见 {@link CallBack}。
-         *
-         * \~english
-         * Forces the specified account to log out from all devices.
-         *
-         * This is an asynchronous method.
-         *
-         * @param userId   The user ID.
-         * @param password The password.
-         * @param callback The operation callback. See {@link CallBack}.
-         */
-        public void KickAllDevices(string userId, string password, CallBack callback = null)
-        {
-            _clientImpl.KickAllDevices(userId, password, callback);
         }
 
         /**
@@ -695,12 +504,6 @@ namespace AgoraChat
         public void DeleteMultiDeviceDelegate(IMultiDeviceDelegate multiDeviceDelegate)
         {
             _clientImpl.DeleteMultiDeviceDelegate(multiDeviceDelegate);
-        }
-
-        [Obsolete]
-        public void DeInit()
-        {
-            _clientImpl.CleanUp();
         }
 
         internal void ClearResource()

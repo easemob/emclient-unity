@@ -75,5 +75,18 @@
          * @param userId The ID of the user who initiates the friend request.
          */
         void OnFriendRequestDeclined(string userId);
+
+        /**
+         * \~chinese
+         * 联系人信息更新回调（如备注变更等）。
+         *
+         * @param contact 更新后的联系人对象。
+         *
+         * \~english
+         * Occurs when contact information is updated.
+         *
+         * @param contact The updated contact object.
+         */
+        void OnContactInfoUpdate(Contact contact);
     }
 }

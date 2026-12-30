@@ -459,13 +459,17 @@ namespace AgoraChat
 	     * @param inviteReason  The group joining invitation. It is optional. Pass `null` if you do not want to set this parameter.
          * @param callback      The operation callback. See {@link CallBack}.
          */
-        public void CreateGroup(string groupName, GroupOptions options, string desc = null, List<string> inviteMembers = null, string inviteReason = null, ValueCallBack<Group> callback = null)
+        public void CreateGroup(string groupName, GroupOptions options, string desc = null, List<string> inviteMembers = null, string inviteReason = null, ValueCallBack<Group> callback = null, string avatar = null)
         {
             JSONObject jo_param = new JSONObject();
             jo_param.AddWithoutNull("name", groupName);
             if (null != options)
             {
                 jo_param.AddWithoutNull("options", options.ToJsonObject());
+            }
+            if (null != avatar)
+            {
+                jo_param.AddWithoutNull("avatar", avatar);
             }
             jo_param.AddWithoutNull("desc", desc);
             jo_param.AddWithoutNull("userIds", JsonObject.JsonArrayFromStringList(inviteMembers));
@@ -476,77 +480,7 @@ namespace AgoraChat
                 return ModelHelper.CreateWithJsonObject<Group>(jsonNode.AsObject);
             };
 
-
-            NativeCall<Group>(SDKMethod.createGroup, jo_param, callback, process);
-        }
-
-        /**
-	     * \~chinese
-	     * 创建群组。
-		 *
-         * 群组创建成功后，会更新内存及数据库中的数据，多端多设备会收到相应的通知事件，然后将群组更新到内存及数据库中。
-		 *
-	     * 可通过设置 {@link IMultiDeviceDelegate} 监听相关事件，事件回调函数为 {@link onGroupMultiDevicesEvent((MultiDevicesOperation, string, List<string>)}。
-	     *
-	     * 异步方法。
-	     *
-	     * @param groupName     群组名称。该参数可选，不设置传 `null`。
-	     * @param options       群组创建时需设置的选项。该参数可选，不可为 `null`。详见 {@link GroupOptions}。
-	     *                      群组的其他选项如下：
-	     *                      - 群组最大成员数，默认值为 200；
-	     *                      - 群组类型，详见 {@link GroupStyle}；
-	     *                      - 邀请入群是否需要对方同意，默认为 `false`，即邀请后直接入群；
-	     *                      - 群详情扩展。
-	     * @param avatar        群组头像的 URL。该参数可选，不设置传 `null`。
-         * @param desc          群组描述。该参数可选，不设置传 `null`。
-	     * @param inviteMembers 群成员列表。该参数不可为 `null`。
-         * @param inviteReason  成员入群的邀请信息。该参数可选，不设置传 `null`。
-         * @param callback        创建结果回调，详见 {@link CallBack}。
-	     *
-	     * \~english
-	     * Creates a group instance.
-		 *
-         * After the group is created, the data in the memory and database will be updated and multiple devices will receive the notification event and update the group to the memory and database. 
-		 *
-		 * You can set {@link IMultiDeviceDelegate} to listen for the event.
-		 *
-		 * If an event occurs, the callback function {@link onGroupMultiDevicesEvent((MultiDevicesOperation, string, List<string>)} will be triggered.
-	     *
-	     * This is an asynchronous method.
-	     *
-	     * @param groupName     The group name. It is optional. Pass `null` if you do not want to set this parameter.
-	     * @param options       The options for creating a group. They are optional and cannot be `null`. See {@link GroupOptions}.
-	     *                      The options are as follows:
-	     *                      - The maximum number of members allowed in the group. The default value is 200.
-	     *                      - The group style. See {@link GroupStyle}.
-	     *                      - Whether to ask for permission when inviting a user to join the group. The default value is `false`, indicating that invitees are automaticall added to the group without their permission.
-	     *                      - The extension of group details.
-	     * @param avatar        The URL of the group avatar. It is optional. Pass `null` if you do not want to set this parameter.
-         * @param desc          The group description. It is optional. Pass `null` if you do not want to set this parameter.
-	     * @param inviteMembers The group member array. The group owner ID is optional. This parameter cannot be `null`.
-	     * @param inviteReason  The group joining invitation. It is optional. Pass `null` if you do not want to set this parameter.
-         * @param callback      The operation callback. See {@link CallBack}.
-         */
-        public void CreateGroup(string groupName, GroupOptions options, string avatar = null, string desc = null, List<string> inviteMembers = null, string inviteReason = null, ValueCallBack<Group> callback = null)
-        {
-            JSONObject jo_param = new JSONObject();
-            jo_param.AddWithoutNull("name", groupName);
-            if (null != options)
-            {
-                jo_param.AddWithoutNull("options", options.ToJsonObject());
-            }
-            jo_param.AddWithoutNull("avatar", avatar);
-            jo_param.AddWithoutNull("desc", desc);
-            jo_param.AddWithoutNull("userIds", JsonObject.JsonArrayFromStringList(inviteMembers));
-            jo_param.AddWithoutNull("msg", inviteReason);
-
-            Process process = (_, jsonNode) =>
-            {
-                return ModelHelper.CreateWithJsonObject<Group>(jsonNode.AsObject);
-            };
-
-
-            NativeCall<Group>(SDKMethod.createGroupWithAvatar, jo_param, callback, process);
+            NativeCall<Group>(null != avatar ? SDKMethod.createGroupWithAvatar : SDKMethod.createGroup, jo_param, callback, process);
         }
 
         /**
@@ -966,9 +900,34 @@ namespace AgoraChat
 		 */
         public void GetGroupSpecificationFromServer(string groupId, ValueCallBack<Group> callback = null)
         {
+            GetGroupSpecificationFromServer(groupId, false, false, callback);
+        }
+
+        /**
+		 * \~chinese
+		 * 获取群详情（可指定是否拉取成员列表和群名片）。
+		 *
+		 * 异步方法。
+		 *
+		 * @param groupId       群组 ID。
+		 * @param fetchMembers  是否同时拉取群成员列表。
+		 * @param fetchNameCard 是否同时拉取群名片。
+		 * @param callback      操作结果回调，成功返回群组实例，失败返回错误信息，详见 {@link ValueCallBack}。
+		 *
+		 * \~english
+		 * Gets group details with options to fetch members and namecards.
+		 *
+		 * @param groupId       The group ID.
+		 * @param fetchMembers  Whether to fetch the group member list.
+		 * @param fetchNameCard Whether to fetch member namecards.
+		 * @param callback      The operation callback. See {@link ValueCallBack}.
+		 */
+        public void GetGroupSpecificationFromServer(string groupId, bool fetchMembers, bool fetchNameCard = false, ValueCallBack<Group> callback = null)
+        {
             JSONObject jo_param = new JSONObject();
             jo_param.AddWithoutNull("groupId", groupId);
-            jo_param.AddWithoutNull("fetchMembers", false);
+            jo_param.AddWithoutNull("fetchMembers", fetchMembers);
+            jo_param.AddWithoutNull("fetchNameCard", fetchNameCard);
 
             Process process = (_, jsonNode) =>
             {
@@ -1051,89 +1010,6 @@ namespace AgoraChat
             JSONObject jo_param = new JSONObject();
             JSONNode jn = NativeGet(SDKMethod.getJoinedGroups).GetReturnJsonNode();
             return List.BaseModelListFromJsonArray<Group>(jn);
-        }
-
-        /**
-		 * \~chinese
-		 * 以分页方式从服务器获取当前用户加入的群组。
-		 * 
-		 * 此操作只返回群组列表，不包含群组的所有成员信息。
-		 *
-		 * 异步方法，会阻塞当前线程。
-		 *
-		 * @param pageNum 		当前页码，从 0 开始。
-		 * @param pageSize		每页期望返回的群组数，取值范围为[1,20]。
-		 * @param needAffiliations 是否获取成员数目。
-		 * @param needRole 		是否获取当前用户在群中的角色。
-		 * @param callback		操作结果回调，成功群组列表，失败返回错误信息，详见 {@link ValueCallBack}。
-		 *
-		 * \~english
-		 * Gets the list of groups with pagination.
-		 * 
-		 * This method gets a group list from the server, which does not contain member information. 
-		 * 
-		 * This is an asynchronous method and blocks the current thread.
-		 *
-		 * @param pageNum 		The page number, starting from 0.
-		 * @param pageSize		The number of groups that you expect to get on each page. The value range is [1,20].
-		 * @param needAffiliations Get member count or not.
-		 * @param needRole 		Get role or current user in joined groups.
-		 * @param callback		The operation callback. If success, the SDK returns the obtained group list; otherwise, an error will be returned. See {@link ValueCallBack}. 
-		 */
-        public void FetchJoinedGroupsFromServer(int pageNum = 0, int pageSize = 20, bool needAffiliations = false, bool needRole = false, ValueCallBack<List<Group>> callback = null)
-        {
-            JSONObject jo_param = new JSONObject();
-            jo_param.AddWithoutNull("pageNum", pageNum);
-            jo_param.AddWithoutNull("pageSize", pageSize);
-            jo_param.AddWithoutNull("needAffiliations", needAffiliations);
-            jo_param.AddWithoutNull("needRole", needRole);
-
-            Process process = (_, jsonNode) =>
-            {
-                return List.BaseModelListFromJsonArray<Group>(jsonNode);
-            };
-
-            NativeCall<List<Group>>(SDKMethod.getJoinedGroupsFromServer, jo_param, callback, process);
-        }
-
-        /**
-		 * \~chinese
-		 * 以分页方式从服务器获取公开群组。
-		 *
-		 * 异步方法。
-		 *
-		 * @param pageSize		每页期望返回的公开群组数量。
-		 * @param cursor		从该游标位置开始取数据，首次获取数据时传 `null` 从最新数据开始获取。
-		 * @param callback		操作结果回调，成功返回获取的成员列表及用于下次获取数据的cursor，失败则返回错误信息，详见 {@link ValueCallBack}。
-		 *
-		 * \~english
-		 * Gets public groups from the server with pagination.
-		 *
-		 * This is an asynchronous method.
-		 *
-		 * @param pageSize  	The number of public groups that you expect to get on each page.
-		 * @param cursor    	The position from which to start getting data. During the first call to this method, if `null` is passed to `cursor`, the SDK will get data in the reverse chronological order.
-		 * @param callback		The operation callback. If success, the SDK returns the obtained public group list and the cursor used for the next query; otherwise, an error will be returned. See {@link ValueCallBack}.
-		 */
-        public void FetchPublicGroupsFromServer(int pageSize = 200, string cursor = "", ValueCallBack<CursorResult<GroupInfo>> callback = null)
-        {
-            JSONObject jo_param = new JSONObject();
-            jo_param.AddWithoutNull("pageSize", pageSize);
-            jo_param.AddWithoutNull("cursor", cursor);
-
-            Process process = (_, jsonNode) =>
-            {
-                CursorResult<GroupInfo> cursor_msg = new CursorResult<GroupInfo>(_, (jn) =>
-                {
-                    return ModelHelper.CreateWithJsonObject<GroupInfo>(jn);
-                });
-
-                cursor_msg.FromJsonObject(jsonNode.AsObject);
-                return cursor_msg;
-
-            };
-
-            NativeCall<CursorResult<GroupInfo>>(SDKMethod.getPublicGroupsFromServer, jo_param, callback, process);
         }
 
         /**
@@ -1678,6 +1554,117 @@ namespace AgoraChat
         }
 
         /**
+         * \~chinese
+         * 更新群组选项配置（支持按位掩码局部更新）。
+         *
+         * @param groupId     群组 ID。
+         * @param optionsMask 要更新的选项位掩码，详见 {@link GroupOptionChangeType}。
+         * @param options     包含目标字段值的群组选项对象。
+         * @param callback    操作结果回调，成功返回更新后的 {@link Group} 实例。
+         *
+         * \~english
+         * Updates group options selectively using a bitmask.
+         *
+         * @param groupId     The group ID.
+         * @param optionsMask Bitmask of options to update. See {@link GroupOptionChangeType}.
+         * @param options     The group options carrying new values.
+         * @param callback    The operation callback returning the updated {@link Group}.
+         */
+        public void UpdateGroupOptions(string groupId, GroupOptionChangeType optionsMask, GroupOptions options, ValueCallBack<Group> callback = null)
+        {
+            JSONObject jo_param = new JSONObject();
+            jo_param.AddWithoutNull("groupId", groupId);
+            jo_param.AddWithoutNull("optionsMask", (int)optionsMask);
+            if (options != null)
+            {
+                jo_param.AddWithoutNull("options", options.ToJsonObject());
+            }
+
+            Process process = (_, jsonNode) =>
+            {
+                return ModelHelper.CreateWithJsonObject<Group>(jsonNode);
+            };
+
+            NativeCall<Group>(SDKMethod.updateGroupOptions, jo_param, callback, process);
+        }
+
+        /**
+         * \~chinese
+         * 更新当前用户在群组中的群名片。
+         *
+         * @param groupId  群组 ID。
+         * @param nameCard 群名片。
+         * @param callback 操作结果回调，详见 {@link CallBack}。
+         *
+         * \~english
+         * Updates the current user's namecard in the group.
+         *
+         * @param groupId  The group ID.
+         * @param nameCard The group namecard.
+         * @param callback The operation callback. See {@link CallBack}.
+         */
+        public void UpdateSelfNameCard(string groupId, string nameCard, CallBack callback = null)
+        {
+            JSONObject jo_param = new JSONObject();
+            jo_param.AddWithoutNull("groupId", groupId);
+            jo_param.AddWithoutNull("nameCard", nameCard ?? "");
+            NativeCall(SDKMethod.updateSelfNameCard, jo_param, callback);
+        }
+
+        /**
+         * \~chinese
+         * 从服务端批量拉取指定群成员的群名片与资料。
+         *
+         * @param groupId  群组 ID。
+         * @param userIds  成员用户 ID 列表。
+         * @param callback 操作结果回调，成功返回 {@link GroupMemberInfo} 列表。
+         *
+         * \~english
+         * Fetches namecards and member info of specified group members from the server.
+         *
+         * @param groupId  The group ID.
+         * @param userIds  The list of member user IDs.
+         * @param callback The operation callback returning a list of {@link GroupMemberInfo}.
+         */
+        public void FetchNameCards(string groupId, List<string> userIds, ValueCallBack<List<GroupMemberInfo>> callback = null)
+        {
+            JSONObject jo_param = new JSONObject();
+            jo_param.AddWithoutNull("groupId", groupId);
+            jo_param.AddWithoutNull("userIds", JsonObject.JsonArrayFromStringList(userIds));
+
+            Process process = (_, jsonNode) =>
+            {
+                return List.BaseModelListFromJsonArray<GroupMemberInfo>(jsonNode);
+            };
+
+            NativeCall<List<GroupMemberInfo>>(SDKMethod.fetchNameCards, jo_param, callback, process);
+        }
+
+        /**
+         * \~chinese
+         * 从本地缓存获取指定群成员的群名片。
+         *
+         * @param groupId 群组 ID。
+         * @param userId  成员用户 ID。
+         * @return 缓存的群名片字符串；若未命中则返回空字符串。
+         *
+         * \~english
+         * Gets a group member's namecard from the local cache.
+         *
+         * @param groupId The group ID.
+         * @param userId  The member user ID.
+         * @return The cached namecard string, or empty string if not cached.
+         */
+        public string GetGroupMemberNameCardFromCache(string groupId, string userId)
+        {
+            JSONObject jo_param = new JSONObject();
+            jo_param.AddWithoutNull("groupId", groupId);
+            jo_param.AddWithoutNull("userId", userId);
+            JSONNode jn = NativeGet(SDKMethod.getGroupMemberNameCardFromCache, jo_param).GetReturnJsonNode();
+            return jn != null && jn.IsString ? jn.Value : "";
+        }
+
+        /**
 		 * \~chinese
 		 * 注册群组管理器的监听器。
 		 *
@@ -1820,18 +1807,6 @@ namespace AgoraChat
                             it.OnOwnerChangedFromGroup(groupId, newOwner, oldOwner);
                         }
                         break;
-                    case SDKMethod.onMemberJoinedFromGroup:
-                        {
-                            string userId = jsonNode["userId"];
-                            it.OnMemberJoinedFromGroup(groupId, userId);
-                        }
-                        break;
-                    case SDKMethod.onMemberExitedFromGroup:
-                        {
-                            string userId = jsonNode["userId"];
-                            it.OnMemberExitedFromGroup(groupId, userId);
-                        }
-                        break;
                     case SDKMethod.onMembersJoinedFromGroup:
                         {
                             List<string> members = List.StringListFromJsonArray(jsonNode["userIds"]);
@@ -1898,6 +1873,13 @@ namespace AgoraChat
                             string from = jsonNode["from"];
                             Dictionary<string, string> attributes = Dictionary.StringDictionaryFromJsonObject(jsonNode["attrs"]);
                             it.OnUpdateMemberAttributesFromGroup(groupId, userId, attributes, from);
+                        }
+                        break;
+                    case SDKMethod.onUserGroupNamecardUpdated:
+                        {
+                            string userId = jsonNode["userId"];
+                            string namecard = jsonNode["namecard"];
+                            it.OnUserGroupNamecardUpdated(groupId, userId, namecard);
                         }
                         break;
                 }

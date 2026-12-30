@@ -280,38 +280,6 @@ namespace AgoraChat
 
         /**
 		 * \~chinese
-		 * 新成员加入群组的回调。
-		 * 
-		 * @param groupId 	群组 ID。
-		 * @param member 	新成员 ID。
-		 *
-		 * \~english
-		 * Occurs when a user joins a group.
-		 * 
-		 * @param groupId  The group ID.
-		 * @param member   The ID of the new member.
-		 */
-		[Obsolete("Use OnMembersJoinedFromGroup instead.")]
-        void OnMemberJoinedFromGroup(string groupId, string member);
-
-        /**
-		 * \~chinese
-		 * 群组成员主动退出回调。
-		 * 
-		 * @param groupId 	群组 ID。
-		 * @param member 	退群的成员 ID。
-		 * 
-		 * \~english
-		 * Occurs when a member voluntarily leaves the group.
-		 * 
-		 * @param groupId   The group ID.
-		 * @param member  	The user ID of the member who has left the group.
-		 */
-		[Obsolete("Use OnMembersExitedFromGroup instead.")]
-        void OnMemberExitedFromGroup(string groupId, string member);
-
-        /**
-		 * \~chinese
 		 * 批量用户加入群组回调。
 		 *
 		 * @param groupId   	群组 ID。
@@ -486,6 +454,23 @@ namespace AgoraChat
          *  @param from              The user ID of the operator.
 		 */
         void OnUpdateMemberAttributesFromGroup(string groupId, string userId, Dictionary<string, string> attributes, string from);
+
+        /**
+         * \~chinese
+         * 群成员的群名片发生更新回调。
+         *
+         * @param groupId  群组 ID。
+         * @param userId   群成员的用户 ID。
+         * @param namecard 更新后的群名片。
+         *
+         * \~english
+         * Occurs when a group member's namecard is updated.
+         *
+         * @param groupId  The group ID.
+         * @param userId   The user ID of the group member.
+         * @param namecard The updated group namecard.
+         */
+        void OnUserGroupNamecardUpdated(string groupId, string userId, string namecard);
 
     }
 }

@@ -88,31 +88,6 @@ namespace AgoraChat
         }
 
         /**
-        * \~chinese
-        * 从服务器获取联系人列表。
-        * 
-        * 异步方法。
-        *
-        * @param callback   结果回调。成功则返回联系人列表，失败返回错误信息，详见 {@link ValueCallBack}。
-        *
-        * \~english
-        * Gets the contact list from the server.
-        * 
-        * This is an asynchronous method.
-        *
-        * @param callback The result callback. If success, the SDK returns the list of contacts; if a failure occurs, the SDK returns the error information. See {@link ValueCallBack}.
-        */
-        public void GetAllContactsFromServer(ValueCallBack<List<string>> callback = null)
-        {
-            Process process = (_, jsonNode) =>
-            {
-                return List.StringListFromJsonArray(jsonNode);
-            };
-
-            NativeCall<List<string>>(SDKMethod.getAllContactsFromServer, null, callback, process);
-        }
-
-        /**
          * \~chinese
          * 从本地数据库获取联系人列表。
          *
@@ -386,71 +361,6 @@ namespace AgoraChat
         }
 
         /**
-        * \~chinese
-        * 从服务器获取所有联系人信息。
-        *
-        * 异步方法。
-        *
-        * @param callback    结果回调，详见 {@link ValueCallBack}。
-        *
-        * \~english
-        * Fetch all contact information from server.
-        *
-        * This is an asynchronous method.
-        *
-        * @param callback	The result callback. See {@link ValueCallBack}.
-        */
-        public void FetchAllContactsFromServer(ValueCallBack<List<Contact>> callback = null)
-        {
-            Process process = (_, jsonNode) =>
-            {
-                return List.BaseModelListFromJsonArray<Contact>(jsonNode);
-            };
-
-            NativeCall<List<Contact>>(SDKMethod.fetchAllContactsFromServer, null, callback, process);
-        }
-
-        /**
-        * \~chinese
-        * 从服务器分页获取所有联系人信息。
-        *
-        * 异步方法。
-        *
-        * @param limit       每页期望获取的联系人条数。取值范围为 [1,50]。
-        * @param cursor      查询的起始游标位置。
-        * @param callback    结果回调，详见 {@link ValueCallBack}。
-        *
-        * \~english
-        * Fetch all contact information from the server in page form.
-        *
-        * This is an asynchronous method.
-        *
-        * @param limit        The number of contact that you expect to get on each page. The value range is [1,50].
-        * @param cursor       The cursor position from which to start querying data.
-        *
-        * @param callback	The result callback. See {@link ValueCallBack}.
-        */
-        public void FetchAllContactsFromServerByPage(int limit = 20, string cursor = null, ValueCallBack<CursorResult<Contact>> callback = null)
-        {
-            JSONObject jo_param = new JSONObject();
-            jo_param.AddWithoutNull("limit", limit);
-            jo_param.AddWithoutNull("cursor", cursor);
-
-            Process process = (_, jsonNode) =>
-            {
-                CursorResult<Contact> cursor_contact = new CursorResult<Contact>(_, (jn) =>
-                {
-                    return ModelHelper.CreateWithJsonObject<Contact>(jn);
-                });
-
-                cursor_contact.FromJsonObject(jsonNode.AsObject);
-                return cursor_contact;
-            };
-
-            NativeCall<CursorResult<Contact>>(SDKMethod.fetchAllContactsFromServerByPage, jo_param, callback, process);
-        }
-
-        /**
 		 * \~chinese
 		 * 注册联系人监听器。
 		 *
@@ -518,6 +428,12 @@ namespace AgoraChat
                         break;
                     case SDKMethod.onFriendRequestDeclined:
                         it.OnFriendRequestDeclined(userId);
+                        break;
+                    case SDKMethod.onContactInfoUpdate:
+                        {
+                            Contact contact = ModelHelper.CreateWithJsonObject<Contact>(jsonNode);
+                            if (contact != null) it.OnContactInfoUpdate(contact);
+                        }
                         break;
                     default:
                         break;

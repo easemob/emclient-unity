@@ -191,76 +191,6 @@ namespace AgoraChat
 
         /**
 		 * \~chinese
-		 * 创建聊天室。
-		 *
-		 * 异步方法。
-		 *
-		 * @param name              聊天室名称。
-		 * @param description       聊天室描述。
-		 * @param welcomeMsg        邀请成员加入聊天室的消息。
-		 * @param maxUserCount      允许加入聊天室的最大成员数。
-		 * @param members           邀请加入聊天室的成员列表。
-		 * @param callback            操作结果回调，详见 {@link CallBack}。
-		 *
-		 * \~english
-		 * Creates a chat room.
-		 *
-		 * This is an asynchronous method.
-		 *
-		 * @param name              The chat room name.
-		 * @param description       The chat room description.
-		 * @param welcomeMsg        A welcome message inviting members to join the chat room.
-		 * @param maxUserCount      The maximum number of members allowed to join the chat room.
-		 * @param members           The list of members invited to join the chat room.
-		 * @param callback			The operation result callback. See {@link CallBack}.
-		 */
-        public void CreateRoom(string name, string descriptions = null, string welcomeMsg = null, int maxUserCount = 300, List<string> members = null, ValueCallBack<Room> callback = null)
-        {
-            JSONObject jo_param = new JSONObject();
-            jo_param.AddWithoutNull("name", name);
-            jo_param.AddWithoutNull("desc", descriptions);
-            jo_param.AddWithoutNull("msg", welcomeMsg);
-            jo_param.AddWithoutNull("count", maxUserCount);
-            jo_param.AddWithoutNull("userIds", JsonObject.JsonArrayFromStringList(members));
-
-            Process process = (_, jsonNode) =>
-            {
-                return ModelHelper.CreateWithJsonObject<Room>(jsonNode);
-            };
-
-            NativeCall<Room>(SDKMethod.createChatRoom, jo_param, callback, process);
-        }
-
-        /**
-		 * \~chinese
-		 * 销毁聊天室。
-		 * 
-		 * 仅聊天室所有者可调用此方法。
-		 *
-		 * 异步方法。
-		 *
-		 * @param roomId		聊天室 ID。
-		 * @param callback        操作结果回调，详见 {@link CallBack}。
-		 *
-		 * \~english
-		 * Destroys a chat room.
-		 * 
-		 * Only the chat room owner can call this method.
-		 *
-		 * This is an asynchronous method.
-		 *
-		 * @param roomId		The chat room ID.
-		 * @param callback		The operation result callback. See {@link CallBack}.
-		 */
-        public void DestroyRoom(string roomId, CallBack callback = null)
-        {
-            JSONObject jo_param = new JSONObject();
-            jo_param.AddWithoutNull("roomId", roomId);
-            NativeCall(SDKMethod.destroyChatRoom, jo_param, callback);
-        }
-
-        /**
-		 * \~chinese
 		 * 以分页方式从服务器获取聊天室。
 		 * 
 		 * 对于数据量未知且很大的情况，你可以设置 `pageNum` 和 `pageSize` 分页获取数据。
@@ -521,53 +451,11 @@ namespace AgoraChat
          * @param roomId 	The ID of the chat room to join.
          * @param callback	The operation callback. If success, the chat room instance is returned; otherwise, an error is returned. See {@link ValueCallBack}.
          */
-        public void JoinRoom(string roomId, ValueCallBack<Room> callback = null)
+        public void JoinRoom(string roomId, string ext = "", bool leaveOtherRooms = false, ValueCallBack<Room> callback = null)
         {
             JSONObject jo_param = new JSONObject();
             jo_param.AddWithoutNull("roomId", roomId);
-
-            Process process = (_, jsonNode) =>
-            {
-                return ModelHelper.CreateWithJsonObject<Room>(jsonNode);
-            };
-
-            NativeCall<Room>(SDKMethod.joinChatRoom, jo_param, callback, process);
-        }
-
-        /**
-         * \~chinese
-         * 加入聊天室。
-         *
-         * 退出聊天室调用 {@link #LeaveRoom(String, CallBack)}。
-         *
-         * 异步方法。
-         *
-         * @param roomId           聊天室 ID。
-         * @param ext              扩展信息。
-         * @param leaveOtherRooms  加入聊天室时候，是否退出已加入的聊天室。
-         *                             - `YES`：加入该聊天室时，退出其他聊天室。
-         *                             - （默认）`NO`：加入该聊天室时，不退出其他聊天室。
-         * @param callback	操作结果回调，成功则返回加入的聊天室对象，失败则返回错误信息，详见 {@link ValueCallBack}。
-         *
-         * \~english
-         * Joins the chat room.
-         *
-         * To exit the chat room, you can call {@link #LeaveRoom(String, CallBack)}.
-         *
-         * This is an asynchronous method.
-         *
-         * @param roomId            The ID of the chat room to join.
-         * @param ext               The extension information.
-         * @param leaveOtherRooms   Whether to leave all the currently joined chat rooms when joining a chat room.
-         *                             - `YES`：Yes.  The user joins the chat room, while leaving all other chat rooms.
-         *                             -  (Default) `NO`:  No. The user joins the chat room, without leaving all other chat rooms.
-         * @param callback	The operation callback. If success, the chat room instance is returned; otherwise, an error is returned. See {@link ValueCallBack}.
-         */
-        public void JoinRoom(string roomId, string ext, bool leaveOtherRooms = false, ValueCallBack<Room> callback = null)
-        {
-            JSONObject jo_param = new JSONObject();
-            jo_param.AddWithoutNull("roomId", roomId);
-            jo_param.AddWithoutNull("ext", ext);
+            jo_param.AddWithoutNull("ext", ext ?? "");
             jo_param.AddWithoutNull("leaveOtherRooms", leaveOtherRooms);
 
             Process process = (_, jsonNode) =>
@@ -1201,6 +1089,29 @@ namespace AgoraChat
 
         /**
          * \~chinese
+         * 更新当前用户在指定聊天室中的名片/昵称。
+         *
+         * @param roomId    聊天室 ID。
+         * @param nameCard  聊天室名片。
+         * @param callback  操作结果回调，详见 {@link CallBack}。
+         *
+         * \~english
+         * Updates the current user's namecard in the specified chat room.
+         *
+         * @param roomId    The chat room ID.
+         * @param nameCard  The self namecard.
+         * @param callback  The operation callback. See {@link CallBack}.
+         */
+        public void UpdateSelfNameCard(string roomId, string nameCard, CallBack callback = null)
+        {
+            JSONObject jo_param = new JSONObject();
+            jo_param.AddWithoutNull("roomId", roomId);
+            jo_param.AddWithoutNull("nameCard", nameCard ?? "");
+            NativeCall(SDKMethod.updateSelfNameCard, jo_param, callback);
+        }
+
+        /**
+         * \~chinese
          * 注册聊天室监听器。
          *
          * @param roomManagerDelegate 		要注册的聊天室监听器，继承自 {@link IRoomManagerDelegate}。
@@ -1280,13 +1191,6 @@ namespace AgoraChat
                         {
                             string userId = jsonNode["userId"];
                             it.OnRemovedFromRoom(roomId, roomName, userId);
-                        }
-                        break;
-                    case SDKMethod.onMuteListAddedFromRoom:
-                        {
-                            List<string> list = List.StringListFromJsonArray(jsonNode["userIds"]);
-                            long muteExpire = (long)jsonNode["expireTime"].AsDouble;
-                            it.OnMuteListAddedFromRoom(roomId, list, muteExpire);
                         }
                         break;
                     case SDKMethod.onMuteListAddedFromRoomWithMap:

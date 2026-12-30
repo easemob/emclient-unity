@@ -1680,9 +1680,9 @@ public class ChatManagerTest : MonoBehaviour, IChatManagerDelegate
         UIManager.DefaultAlert(transform, $"OnCmdMessagesReceived: {messages.Count}");
     }
 
-    public void OnMessagesRead(List<Message> messages)
+    public void OnMessageReadReceipts(List<MessageReceipt> receipts)
     {
-        UIManager.DefaultAlert(transform, $"OnMessagesRead: {messages.Count}");
+        UIManager.DefaultAlert(transform, $"OnMessageReadReceipts: {receipts?.Count ?? 0}");
     }
 
     public void OnMessagesDelivered(List<Message> messages)
@@ -1745,5 +1745,15 @@ public class ChatManagerTest : MonoBehaviour, IChatManagerDelegate
     public void OnMessagePinChanged(string messageId, string conversationId, bool isPinned, string operatorId, long operationTime)
     {
         UIManager.DefaultAlert(transform, $"OnMessagePinChanged msgId:{messageId}, convId:{conversationId}, isPinned:{isPinned}, operatorId:{operatorId}, operationTime:{operationTime}");       
+    }
+
+    public void OnStreamMessagesReceived(List<Message> messages)
+    {
+        UIManager.DefaultAlert(transform, $"OnStreamMessagesReceived: {messages?.Count ?? 0}");
+    }
+
+    public void OnReactionChangedV2(List<MessageReactionChangeV2> changes)
+    {
+        UIManager.DefaultAlert(transform, $"OnReactionChangedV2: {changes?.Count ?? 0}");
     }
 }

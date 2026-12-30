@@ -50,10 +50,18 @@ namespace AgoraChat
         internal static extern void UnInit();
 
         [DllImport(MyLibName)]
+#if _WIN32
         private extern static void _NativeCall(string manager, string method, [In, MarshalAs(UnmanagedType.LPTStr)] string jsonString = null, string callbackId = null);
+#else
+        private extern static void _NativeCall(string manager, string method, [In] string jsonString = null, string callbackId = null);
+#endif
 
         [DllImport(MyLibName)]
+#if _WIN32
         private extern static IntPtr _NativeGet(string manager, string method, [In, MarshalAs(UnmanagedType.LPTStr)] string jsonString = null, string callbackId = null);
+#else
+        private extern static IntPtr _NativeGet(string manager, string method, [In] string jsonString = null, string callbackId = null);
+#endif
 
 #if UNITY_STANDALONE || UNITY_EDITOR || _WIN32
         [DllImport(MyLibName)]

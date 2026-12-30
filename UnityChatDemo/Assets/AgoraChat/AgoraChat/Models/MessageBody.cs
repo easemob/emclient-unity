@@ -339,6 +339,15 @@ namespace AgoraChat
 
             /**
              * \~chinese
+             * 文件附件唯一标识 UUID。
+             *
+             * \~english
+             * The unique UUID of the file attachment.
+             */
+            public string Uuid = "";
+
+            /**
+             * \~chinese
              * 文件消息体构造方法。
              * 
              * @param localPath     文件的本地路径。
@@ -390,6 +399,10 @@ namespace AgoraChat
                 jo_body.AddWithoutNull("remotePath", RemotePath ?? "");
                 jo_body.AddWithoutNull("secret", Secret ?? "");
                 jo_body.AddWithoutNull("fileStatus", DownStatus.ToInt());
+                if (!string.IsNullOrEmpty(Uuid))
+                {
+                    jo_body.AddWithoutNull("uuid", Uuid);
+                }
 
                 return jo;
             }
@@ -402,6 +415,10 @@ namespace AgoraChat
                 RemotePath = jo["remotePath"];
                 Secret = jo["secret"];
                 DownStatus = jo["fileStatus"].AsInt.ToDownLoadStatus();
+                if (!jo["uuid"].IsNull)
+                {
+                    Uuid = jo["uuid"].Value;
+                }
             }
         }
 
@@ -432,15 +449,6 @@ namespace AgoraChat
              * The URL where the thumbnail is located on the server.
              */
             public string ThumbnailRemotePath;
-
-            /**
-             * \~chinese
-             * 缩略图的下载密钥。
-             *
-             * \~english
-             * The secret for downloading the thumbnail.
-             */
-            public string ThumbnailSecret;
 
 
             /**
@@ -494,6 +502,42 @@ namespace AgoraChat
              * - (Default) `false`: No, it is not a GIF image.
              */
             public bool isGif = false;
+
+            /**
+             * \~chinese
+             * 大图的本地路径。
+             *
+             * \~english
+             * The local path of the big image.
+             */
+            public string BigImageLocalPath = "";
+
+            /**
+             * \~chinese
+             * 大图在服务器上的远程 URL。
+             *
+             * \~english
+             * The remote URL of the big image on the server.
+             */
+            public string BigImageRemotePath = "";
+
+            /**
+             * \~chinese
+             * 大图的下载状态。
+             *
+             * \~english
+             * The download status of the big image.
+             */
+            public DownLoadStatus BigImageDownStatus = DownLoadStatus.PENDING;
+
+            /**
+             * \~chinese
+             * 图片类型（未知/原图/大图）。
+             *
+             * \~english
+             * The image type (Unknown / Original / Big).
+             */
+            public ImageType ImageType = ImageType.Unknown;
 
 
             /**
@@ -552,7 +596,6 @@ namespace AgoraChat
                 JSONObject jo_body = jo["body"].AsObject;
                 jo_body.AddWithoutNull("thumbnailLocalPath", ThumbnailLocalPath ?? "");
                 jo_body.AddWithoutNull("thumbnailRemotePath", ThumbnailRemotePath ?? "");
-                jo_body.AddWithoutNull("thumbnailSecret", ThumbnailSecret ?? "");
                 jo_body.AddWithoutNull("thumbnailStatus", ThumbnailDownStatus.ToInt());
                 jo_body.AddWithoutNull("height", Height);
                 jo_body.AddWithoutNull("width", Width);
@@ -560,6 +603,10 @@ namespace AgoraChat
                 jo_body.AddWithoutNull("thumbnailWidth", ThumbnailWidth);
                 jo_body.AddWithoutNull("sendOriginalImage", Original);
                 jo_body.AddWithoutNull("isGif", isGif);
+                jo_body.AddWithoutNull("bigImageLocalPath", BigImageLocalPath ?? "");
+                jo_body.AddWithoutNull("bigImageRemotePath", BigImageRemotePath ?? "");
+                jo_body.AddWithoutNull("bigImageStatus", BigImageDownStatus.ToInt());
+                jo_body.AddWithoutNull("imageType", (int)ImageType);
 
                 return jo;
             }
@@ -569,7 +616,6 @@ namespace AgoraChat
                 base.FromJsonObject(jo);
                 ThumbnailLocalPath = jo["thumbnailLocalPath"].Value;
                 ThumbnailRemotePath = jo["thumbnailRemotePath"].Value;
-                ThumbnailSecret = jo["thumbnailSecret"].Value;
                 ThumbnailDownStatus = jo["thumbnailStatus"].AsInt.ToDownLoadStatus();
                 Height = jo["height"].AsDouble;
                 Width = jo["width"].AsDouble;
@@ -577,6 +623,10 @@ namespace AgoraChat
                 ThumbnailWidth = jo["thumbnailWidth"].AsDouble;
                 Original = jo["sendOriginalImage"].AsBool;
                 isGif = jo["isGif"].AsBool;
+                if (!jo["bigImageLocalPath"].IsNull) BigImageLocalPath = jo["bigImageLocalPath"].Value;
+                if (!jo["bigImageRemotePath"].IsNull) BigImageRemotePath = jo["bigImageRemotePath"].Value;
+                if (!jo["bigImageStatus"].IsNull) BigImageDownStatus = jo["bigImageStatus"].AsInt.ToDownLoadStatus();
+                if (!jo["imageType"].IsNull) ImageType = (ImageType)jo["imageType"].AsInt;
             }
         }
 
@@ -599,6 +649,15 @@ namespace AgoraChat
              * The voice duration in seconds.
              */
             public int Duration;
+
+            /**
+             * \~chinese
+             * 语音转文字后的文本内容。
+             *
+             * \~english
+             * Transcribed text content of the voice message.
+             */
+            public string Text = "";
             /**
              * \~chinese
              * 音频消息体构造方法。
@@ -648,6 +707,10 @@ namespace AgoraChat
 
                 JSONObject jo_body = jo["body"].AsObject;
                 jo_body.AddWithoutNull("duration", Duration);
+                if (!string.IsNullOrEmpty(Text))
+                {
+                    jo_body.AddWithoutNull("text", Text);
+                }
 
                 return jo;
             }
@@ -656,6 +719,10 @@ namespace AgoraChat
             {
                 base.FromJsonObject(jo);
                 Duration = jo["duration"].AsInt;
+                if (!jo["text"].IsNull)
+                {
+                    Text = jo["text"].Value;
+                }
             }
         }
 

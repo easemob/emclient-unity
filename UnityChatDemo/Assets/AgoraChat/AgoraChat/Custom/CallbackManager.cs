@@ -127,10 +127,9 @@ namespace AgoraChat
                     {
                         cb.Progress?.Invoke(progress);
                     }
-                    else if (null != obj)
+                    else if (cb is ValueCallBack<T> value_callback)
                     {
-                        ValueCallBack<T> value_callback = (ValueCallBack<T>)cb;
-                        value_callback.OnSuccessValue?.Invoke((T)obj);
+                        value_callback.OnSuccessValue?.Invoke(null != obj ? (T)obj : default(T));
                     }
                     else
                     {

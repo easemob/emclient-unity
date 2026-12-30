@@ -73,6 +73,36 @@ namespace AgoraChat
         public long PinnedTime;
 
         /**
+         * \~chinese
+         * 会话名称（单聊为对端昵称/备注，群聊为群名）。
+         *
+         * \~english
+         * Display name of the conversation.
+         */
+        public string ConversationName = "";
+
+        /**
+         * \~chinese
+         * 会话头像 URL。
+         *
+         * \~english
+         * Avatar URL of the conversation.
+         */
+        public string ConversationAvatar = "";
+
+        /**
+         * \~chinese
+         * 会话已读时间戳（毫秒）。
+         *
+         * \~english
+         * Read timestamp of the conversation in milliseconds.
+         */
+        public long ReadTimestamp
+        {
+            get => manager.GetReadTimestamp(Id, Type);
+        }
+
+        /**
         * \~chinese
         * 获取指定会话的最新消息。
         * 
@@ -149,34 +179,6 @@ namespace AgoraChat
         public int UnReadCount
         {
             get => manager.UnReadCount(Id, Type);
-        }
-
-        /**
-         * \~chinese
-         * 设置指定消息为已读。
-         *
-         * @param messageId 消息 ID。 
-         *
-         * \~english
-         * Marks a message as read.
-         * 
-         * @param messageId The message ID.
-         */
-        public void MarkMessageAsRead(string messageId)
-        {
-            manager.MarkMessageAsRead(Id, Type, messageId);
-        }
-
-        /**
-         * \~chinese
-         * 将指定会话的所有未读消息设置为已读。
-         *
-         * \~english
-         * Marks all unread messages in the conversation as read.
-         */
-        public void MarkAllMessageAsRead()
-        {
-            manager.MarkAllMessageAsRead(Id, Type);
         }
 
         /**
@@ -525,35 +527,6 @@ namespace AgoraChat
 
         /**
         * \~chinese
-        * 加载指定范围内满足条件的消息。
-        *
-        * @param keywords   查找关键字，字符串类型。
-        * @param scope	    查询范围，详见 {@link MessageSearchScope}。
-        * @param timestamp  查询的起始时间戳。单位为毫秒。
-        * @param maxCount   查询的最大消息数。
-        * @param from       消息发送方的用户 ID。若不设置该参数，SDK 搜索消息时会忽略该参数。
-        * @param direction	查询方向，详见 {@link MessageSearchDirection}。
-        * @return           消息列表。
-        *
-        * \~english
-        * Loads messages within a specified scope that meet the conditions.
-        *
-        * @param keywords   The keyword for query. The data format is String.
-        * @param scope	    The query direction. See {@link MessageSearchScope}.
-        * @param timestamp  The starting Unix timestamp for query, which is in milliseconds.
-        * @param maxCount   The maximum number of messages to retrieve.
-        * @param from       The user ID of the message sender. If you do not set this parameter, the SDK ignores this parameter when retrieving messages.
-        * @param direction	The query direction. See {@link MessageSearchDirection}.
-        * @return           The list of retrieved messages.
-        */
-        [Obsolete("Use LoadMessagesWithScopeAndFromIds instead")]
-        public void LoadMessagesWithScope(string keywords, MessageSearchScope scope = MessageSearchScope.CONTENT, long timestamp = 0, int maxCount = 20, string from = null, MessageSearchDirection direction = MessageSearchDirection.UP, ValueCallBack < List<Message>> callback = null)
-        {
-            manager.LoadMessagesWithScope(Id, Type, keywords, timestamp, maxCount, from, direction, scope, callback);
-        }
-
-        /**
-        * \~chinese
         * 加载指定范围内满足条件的消息（支持多个发送方）。
         *
         * @param keywords   查找关键字，字符串类型。
@@ -644,6 +617,38 @@ namespace AgoraChat
             return manager.Marks(Id, Type);
         }
 
+        /**
+        * \~chinese
+        * 获取当前会话的已读时间戳（毫秒）。
+        *
+        * @return 会话已读时间戳。
+        *
+        * \~english
+        * Gets the read timestamp of the conversation in milliseconds.
+        *
+        * @return The read timestamp.
+        */
+        public long GetReadTimestamp()
+        {
+            return manager.GetReadTimestamp(Id, Type);
+        }
+
+        /**
+        * \~chinese
+        * 清零当前会话的未读消息数（5.x 服务端与本地同步清零）。
+        *
+        * @param callback 操作结果回调，详见 {@link CallBack}。
+        *
+        * \~english
+        * Clears the unread message count of this conversation (synced with server in 5.x).
+        *
+        * @param callback The operation callback. See {@link CallBack}.
+        */
+        public void ClearUnreadMessageCount(CallBack callback = null)
+        {
+            SDKClient.Instance.ChatManager.ClearConversationUnreadMessageCount(Id, callback);
+        }
+
         [Preserve]
         internal Conversation() { }
 
@@ -664,6 +669,8 @@ namespace AgoraChat
                 IsThread = jo["isThread"];
                 IsPinned = jo["isPinned"];
                 PinnedTime = (long)jo["pinnedTime"].AsDouble;
+                if (!jo["conversationName"].IsNull) ConversationName = jo["conversationName"].Value;
+                if (!jo["conversationAvatar"].IsNull) ConversationAvatar = jo["conversationAvatar"].Value;
                 _Ext = Dictionary.StringDictionaryFromJsonObject(jo["ext"]);
             }
         }

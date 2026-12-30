@@ -212,6 +212,7 @@ namespace sdk_wrapper
                 ContactManager_AddListener();
                 PresenceManager_AddListener();
                 ThreadManager_AddListener();
+                UserInfoManager_AddListener();
 
                 keyInPreConfig = GetKeyInPreConfig(keyType);
                 if (keyInPreConfig.compare(keyNew) != 0 && HasKeyInPreConfig()) {
@@ -223,8 +224,6 @@ namespace sdk_wrapper
             }
 
             if (nullptr != gClient) {
-
-                gClient->allocResource();
 
                 keyInMem = GetKeyInMem(keyType);
                 ResetKey(keyType, keyInMem, keyNew);
@@ -402,25 +401,20 @@ namespace sdk_wrapper
         return nullptr;
     }
 
-    SDK_WRAPPER_API const char* SDK_WRAPPER_CALL Client_Login(const char* jstr, const char* cbid, char* buf = nullptr)
+    SDK_WRAPPER_API const char* SDK_WRAPPER_CALL Client_LoginWithToken(const char* jstr, const char* cbid, char* buf = nullptr)
     {
         if (!CheckClientInitOrNot(cbid)) return nullptr;
 
-        string local_cbid = cbid;
+        string local_cbid = cbid ? cbid : "";
 
         Document d; d.Parse(jstr);
         string user_name = GetJsonValue_String(d, "userId", "");
-        string pwd_or_token = GetJsonValue_String(d, "pwdOrToken", "");
-        bool is_token = GetJsonValue_Bool(d, "isToken", false);
+        string token = GetJsonValue_String(d, "token", "");
 
         thread t([=]() {
-            EMErrorPtr result;
-            result = is_token ? CLIENT->loginWithToken(user_name, pwd_or_token) : CLIENT->login(user_name, pwd_or_token);
+            EMErrorPtr result = CLIENT->loginWithToken(user_name, token);
 
             if (EMError::isNoError(result)) {
-
-                // SetAndStartTokenCheckTimer(xxx, xxx) will be called at onReceiveToken in callbacks.h
-
                 string call_back_jstr = MyJson::ToJsonWithSuccess(local_cbid.c_str());
                 CallBack(local_cbid.c_str(), call_back_jstr.c_str());
             }
@@ -438,18 +432,53 @@ namespace sdk_wrapper
     {
         if (!CheckClientInitOrNot(cbid)) return nullptr;
 
-        string local_cbid = cbid;
+        string local_cbid = cbid ? cbid : "";
+        bool wait_server_ack = false;
+        if (jstr != nullptr && strlen(jstr) > 0) {
+            Document d; d.Parse(jstr);
+            if (!d.HasParseError() && d.IsObject()) {
+                wait_server_ack = GetJsonValue_Bool(d, "waitServerAck", false);
+            }
+        }
 
         thread t([=]() {
-            CLIENT->logout();
+            CLIENT->logout(wait_server_ack);
 
             TokenWrapper::GetInstance()->StopTokenCheckTimer();
 
-            string call_back_jstr = MyJson::ToJsonWithSuccess(local_cbid.c_str());
-            CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            if (!local_cbid.empty()) {
+                string call_back_jstr = MyJson::ToJsonWithSuccess(local_cbid.c_str());
+                CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            }
         });
         t.join();
         return nullptr;
+    }
+
+    SDK_WRAPPER_API const char* SDK_WRAPPER_CALL Client_ConnectionState(const char* jstr, const char* cbid, char* buf)
+    {
+        if (!CheckClientInitOrNot(nullptr)) return nullptr;
+
+        int state = CLIENT->connectionState();
+        JSON_STARTOBJ
+        writer.Key("ret");
+        writer.Int(state);
+        JSON_ENDOBJ
+        string json = s.GetString();
+        return CopyToPointer(json);
+    }
+
+    SDK_WRAPPER_API const char* SDK_WRAPPER_CALL Client_GetCorrectedTimestampMs(const char* jstr, const char* cbid, char* buf)
+    {
+        if (!CheckClientInitOrNot(nullptr)) return nullptr;
+
+        int64_t ts = CLIENT->getCorrectedTimestampMs();
+        JSON_STARTOBJ
+        writer.Key("ret");
+        writer.Int64(ts);
+        JSON_ENDOBJ
+        string json = s.GetString();
+        return CopyToPointer(json);
     }
 
     SDK_WRAPPER_API const char* SDK_WRAPPER_CALL Client_LoginWithAgoraToken(const char* jstr, const char* cbid = nullptr, char* buf = nullptr)
@@ -701,15 +730,7 @@ namespace sdk_wrapper
     {
         if (!CheckClientInitOrNot(nullptr)) return nullptr;
 
-        CLIENT->clearResource();
-
-        // clear all listeners when replay, need remove?
-        //Client_RemoveListener();
-        //ChatManager_RemoveListener();
-        //GroupManager_RemoveListener();
-        //RoomManager_RemoveListener();
-        //ContactManager_RemoveListener();
-
+        // 5.x C++ Core manages resources via EMClient lifecycle and logout().
         return nullptr;
     }
 
@@ -765,7 +786,7 @@ namespace sdk_wrapper
             error->setErrorCode(EMError::TOKEN_EXPIRED);
             gConnectionListener->onTokenNotification(error);
 
-            error->setErrorCode(EMError::TOKEN_WILL_EXPIRE);
+            error->setErrorCode(kTokenWillExpireCode);
             gConnectionListener->onTokenNotification(error);
 
             error->setErrorCode(EMError::APP_ACTIVE_NUMBER_REACH_LIMITATION);
@@ -881,8 +902,8 @@ namespace sdk_wrapper
             return;
         }
 
-        if (EMError::TOKEN_WILL_EXPIRE == errCode) {
-            EMErrorPtr error(new EMError(EMError::TOKEN_WILL_EXPIRE));
+        if (kTokenWillExpireCode == errCode) {
+            EMErrorPtr error(new EMError(kTokenWillExpireCode));
             error->mDescription = "Token will expire after ";
             error->mDescription.append(to_string((int)remain_ts));
             error->mDescription.append(" seconds.");
@@ -901,7 +922,7 @@ namespace sdk_wrapper
 
         expireTS_ = expireTS / 1000; // milli-second to second
 
-        time_t nowTS = time(NULL);
+        int64_t nowTS = CLIENT ? (CLIENT->getCorrectedTimestampMs() / 1000) : static_cast<int64_t>(time(NULL));
         availablePeriod_ = expireTS_ - nowTS;
 
         check_interval_ = interval;
@@ -928,7 +949,7 @@ namespace sdk_wrapper
 
     void TokenWrapper::TokenCheck()
     {
-        time_t nowTS = time(NULL);
+        int64_t nowTS = CLIENT ? (CLIENT->getCorrectedTimestampMs() / 1000) : static_cast<int64_t>(time(NULL));
 
         int64_t remainTS = expireTS_ - nowTS;
 
@@ -940,7 +961,7 @@ namespace sdk_wrapper
         else {
             // Trigger TOKEN_WILL_EXPIRE when remaining time is less than 20% of available period
             if (remainTS < availablePeriod_ * 0.2) { // will expire
-                onTokenNotification(EMError::TOKEN_WILL_EXPIRE, remainTS);
+                onTokenNotification(kTokenWillExpireCode, remainTS);
                 AdjustLastCheckInterval(remainTS);
             }
         }

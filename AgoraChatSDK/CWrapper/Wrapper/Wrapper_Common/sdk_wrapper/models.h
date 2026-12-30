@@ -25,6 +25,13 @@
 #include "emmultidevices_listener.h"
 #include "emfetchmessageoption.h"
 #include "emchatmanager_listener.h"
+#include "emmessagereceipt.h"
+#include "emmessagesearchoption.h"
+#include "emsearchservermessageresult.h"
+#include "emaudioparams.h"
+#include "emuserinfo.h"
+#include "emmessagereactionv2.h"
+#include "message/emstreamchunk.h"
 
 #include "sdk_wrapper_internal.h"
 
@@ -105,6 +112,9 @@ namespace sdk_wrapper {
 		static EMCustomMessageBody::EMCustomExts FromJsonObjectToCustomExts(const Value& jnode);
 
 		static void ToJsonObjectWithBody(Writer<StringBuffer>& writer, EMMessagePtr msg);
+		static void ToJsonObjectWithSingleBody(Writer<StringBuffer>& writer, EMMessageBodyPtr body);
+		static void ToJsonObjectWithSenderInfo(Writer<StringBuffer>& writer, const EMMessage::EMSenderInfoPtr& senderInfo);
+		static void ToJsonObjectWithStreamChunk(Writer<StringBuffer>& writer, const EMStreamChunkPtr& streamChunk);
 		static string ToJsonWithBody(EMMessagePtr msg);
 
 		static EMMessageBodyPtr FromJsonObjectToBody(const Value& jnode);
@@ -248,6 +258,7 @@ namespace sdk_wrapper {
 		static string ToJsonWithGroupInfo(string cursor, const EMCursorResult& result);
 		static string ToJson(string cursor, const EMCursorResultRaw<EMThreadEventPtr> cusorResult);
 		static string ToJson(string cursor, const EMMucMemberInfoList& memberInfoList);
+		static string ToJson(string cursor, const EMConversationList& conv_list);
 
         template<typename ResultType, typename ConvertType>
         static string ToJson(string cursor, const vector<ResultType>& cusorResult)
@@ -406,7 +417,47 @@ namespace sdk_wrapper {
 
 		static string ToJsonForServer(UserInfo& ui);
 		static map<string, UserInfo> FromJsonFromServer(string json);
+
+		static UserInfo FromEMUserInfo(const EMUserInfo& emUi);
+		static void ToJsonObject(Writer<StringBuffer>& writer, const EMUserInfo& emUi);
+		static string ToJson(const EMUserInfo& emUi);
+		static string ToJson(const vector<EMUserInfoPtr>& list);
+		static string ToJson(const map<string, EMUserInfo>& umap);
 	};
+
+    class MessageReceipt
+    {
+    public:
+        static void ToJsonObject(Writer<StringBuffer>& writer, const EMMessageReceiptPtr& receipt);
+        static string ToJson(const EMMessageReceiptList& receipts);
+    };
+
+    class SearchServerMessage
+    {
+    public:
+        static EMMessageSearchOptionPtr FromJsonObjectToOption(const Value& jnode);
+        static void ToJsonObject(Writer<StringBuffer>& writer, const EMSearchServerMessageResultPtr& result);
+        static string ToJson(int count, const EMSearchServerMessageResultList& list);
+    };
+
+    class ReactionV2
+    {
+    public:
+        static void ToJsonObject(Writer<StringBuffer>& writer, const EMMessageReactionDetailV2Ptr& detail);
+        static string ToJson(const EMMessageReactionDetailV2Ptr& detail);
+        static void ToJsonObject(Writer<StringBuffer>& writer, const EMMessageReactionV2Ptr& reaction);
+        static void ToJsonObject(Writer<StringBuffer>& writer, const EMMessageReactionSummaryV2Ptr& summary);
+        static string ToJson(const EMMessageReactionSummaryV2Ptr& summary);
+        static void ToJsonObject(Writer<StringBuffer>& writer, const EMMessageReactionOperationV2Ptr& op);
+        static void ToJsonObject(Writer<StringBuffer>& writer, const EMMessageReactionChangeV2Ptr& change);
+        static string ToJson(const vector<EMMessageReactionChangeV2Ptr>& changes);
+        static string ToJson(const map<string, EMFetchReactionResultV2Ptr>& resultMap);
+        static string ToJson(const map<string, EMFetchReactionLatestUsersResultV2Ptr>& resultMap);
+        static string ToJsonCursor(const string& cursor, const vector<EMMessageReactionDetailV2Ptr>& details);
+        static EMReactionInputV2 FromJsonToInput(const Value& jnode);
+        static EMReactionUpdateV2 FromJsonToUpdate(const Value& jnode);
+        static EMAddReactionOptionV2 FromJsonToOption(const Value& jnode);
+    };
 
     class PinnedInfo
     {

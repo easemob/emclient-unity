@@ -9,27 +9,11 @@ namespace AgoraChat
         {
         }
 
-        internal int GetGroupAckCount(string messageId)
-        {
-            JSONObject jo_param = new JSONObject();
-            jo_param.AddWithoutNull("msgId", messageId);
-            JSONNode jsonNode = NativeGet(SDKMethod.groupAckCount, jo_param).GetReturnJsonNode();
-            return jsonNode.IsNumber ? jsonNode.AsInt : 0;
-        }
-
         internal bool GetHasDeliverAck(string messageId)
         {
             JSONObject jo_param = new JSONObject();
             jo_param.AddWithoutNull("msgId", messageId);
             JSONNode jn = NativeGet(SDKMethod.getHasDeliverAck, jo_param).GetReturnJsonNode();
-            return jn.IsBoolean ? jn.AsBool : false;
-        }
-
-        internal bool GetHasReadAck(string messageId)
-        {
-            JSONObject jo_param = new JSONObject();
-            jo_param.AddWithoutNull("msgId", messageId);
-            JSONNode jn = NativeGet(SDKMethod.getHasReadAck, jo_param).GetReturnJsonNode();
             return jn.IsBoolean ? jn.AsBool : false;
         }
 

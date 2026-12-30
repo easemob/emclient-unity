@@ -178,32 +178,75 @@ namespace AgoraChat
 
         /**
          * \~chinese
-         * 消息是否已读。
-         *
-         * - `true`: 已读；
-         * - `false`: 未读。
+         * 对端是否已读该消息（5.x 统一已读回执语义，只读）。
          *
          * \~english
-         * Whether the message is read.
-         *
-         * -`true`: Yes. 
-         * -`false`: No.
-         * 
+         * Whether the peer has read this message (5.x unified read receipt model, read-only).
          */
-        public bool HasReadAck = false;
+        public bool IsPeerRead { get; internal set; } = false;
 
         /**
          * \~chinese
-         * 群组消息是否需要已读回执。
-         * - `true`：需要；
-         * - `false`：不需要。
+         * 消息是否需要已读回执（5.x 统一已读回执语义，适用于单聊和群聊）。
          *
          * \~english
-         * Whether read receipts are required for group messages.
-         * - `true`: Yes.
-         * - `false`: No.
+         * Whether this message requires a read receipt (5.x unified model for both 1-to-1 and group chat).
          */
-        public bool IsNeedGroupAck = false;
+        public bool IsNeedReadReceipt = false;
+
+        /**
+         * \~chinese
+         * 群组消息已读回执数量（5.x 服务端回执计数，只读）。
+         *
+         * \~english
+         * Read receipt count for group messages (read-only).
+         */
+        public int ReadReceiptCount { get; internal set; }
+
+        /**
+         * \~chinese
+         * 发送消息时是否允许更新会话列表及最新消息（5.3.0 MessageControl）。默认 `true`。
+         *
+         * \~english
+         * Whether sending this message updates conversation metadata and latest message (5.3.0 MessageControl). Default is `true`.
+         */
+        public bool ConversationUpdateEnabled = true;
+
+        /**
+         * \~chinese
+         * 发送消息时是否计入未读消息数（5.3.0 MessageControl）。默认 `true`。
+         *
+         * \~english
+         * Whether sending this message increments unread message count (5.3.0 MessageControl). Default is `true`.
+         */
+        public bool UnreadEnabled = true;
+
+        /**
+         * \~chinese
+         * 发送消息时是否存入服务端漫游/历史存储（5.3.0 MessageControl）。默认 `true`。
+         *
+         * \~english
+         * Whether sending this message is persisted to server history storage (5.3.0 MessageControl). Default is `true`.
+         */
+        public bool HistoryStorageEnabled = true;
+
+        /**
+         * \~chinese
+         * 消息发送者信息快照（开启 UserInfo 或服务端下发时填充）。
+         *
+         * \~english
+         * Snapshot of sender information if available.
+         */
+        public SenderInfo SenderInfo { get; internal set; }
+
+        /**
+         * \~chinese
+         * 流式消息分片信息（仅流式消息有效）。
+         *
+         * \~english
+         * Stream chunk info (valid for stream messages).
+         */
+        public StreamChunk StreamChunk { get; internal set; }
 
         /**
          * \~chinese
@@ -238,32 +281,6 @@ namespace AgoraChat
 
         /**
          * \~chinese
-         * 获取群组消息的已读回执数。
-         *
-         * @return  群组消息的已读回执数。
-         *
-         * \~english
-         * Gets the number of read receipts for a group message.
-         *
-         * @return The number of read receipts for a group message.
-         */
-        public int GroupAckCount
-        {
-            get
-            {
-                if (IsNeedGroupAck)
-                {
-                    return SDKClient.Instance.MessageManager.GetGroupAckCount(MsgId);
-                }
-                else
-                {
-                    return 0;
-                }
-            }
-        }
-
-        /**
-         * \~chinese
          * 获取当前消息的置顶信息。
          *
          * @return  置顶信息。
@@ -290,6 +307,41 @@ namespace AgoraChat
          * 
          */
         public IMessageBody Body;
+
+        /**
+         * \~chinese
+         * 多消息体列表（5.x Multi-Body 支持）。首个元素与 {@link Body} 一致。
+         *
+         * \~english
+         * List of message bodies (5.x Multi-Body support). The first element corresponds to {@link Body}.
+         */
+        public List<IMessageBody> Bodies = new List<IMessageBody>();
+
+        /**
+         * \~chinese
+         * 向消息追加一个消息体（用于构造 5.x 多消息体消息）。
+         *
+         * @param body 要追加的消息体。
+         *
+         * \~english
+         * Appends a message body to this message (for constructing 5.x multi-body messages).
+         *
+         * @param body The message body to append.
+         */
+        public void AppendBody(IMessageBody body)
+        {
+            if (body == null) return;
+            if (Bodies == null) Bodies = new List<IMessageBody>();
+            if (Bodies.Count == 0 && Body != null)
+            {
+                Bodies.Add(Body);
+            }
+            Bodies.Add(body);
+            if (Body == null)
+            {
+                Body = body;
+            }
+        }
 
         /**
          * \~chinese
@@ -407,6 +459,39 @@ namespace AgoraChat
         public Message(IMessageBody body = null)
         {
             Body = body;
+            Bodies = new List<IMessageBody>();
+            if (body != null)
+            {
+                Bodies.Add(body);
+            }
+        }
+
+        /**
+         * \~chinese
+         * 使用多个消息体构造一条发送消息（5.x Multi-Body 支持）。
+         *
+         * @param to        消息接收方。
+         * @param bodies    消息体列表。
+         * @param direction 消息方向，默认 `SEND`。
+         * @param hasRead   是否已读，默认 `true`。
+         *
+         * \~english
+         * Creates a send message with multiple bodies (5.x Multi-Body support).
+         *
+         * @param to        The message recipient.
+         * @param bodies    The list of message bodies.
+         * @param direction The message direction. Default is `SEND`.
+         * @param hasRead   Whether marked as read. Default is `true`.
+         */
+        static public Message CreateSendMessage(string to, List<IMessageBody> bodies, MessageDirection direction = MessageDirection.SEND, bool hasRead = true)
+        {
+            IMessageBody first = (bodies != null && bodies.Count > 0) ? bodies[0] : null;
+            Message msg = CreateSendMessage(to, first, direction, hasRead);
+            if (bodies != null)
+            {
+                msg.Bodies = new List<IMessageBody>(bodies);
+            }
+            return msg;
         }
 
         /**
@@ -428,7 +513,7 @@ namespace AgoraChat
             Message msg = new Message()
             {
                 Direction = MessageDirection.RECEIVE,
-                HasReadAck = false,
+                IsPeerRead = false,
                 From = user_name
             };
 
@@ -483,7 +568,7 @@ namespace AgoraChat
             Message msg = new Message(body: body)
             {
                 Direction = direction,
-                HasReadAck = hasRead,
+                IsPeerRead = hasRead,
                 To = to,
                 From = user_name,
                 ConversationId = to,
@@ -945,7 +1030,6 @@ namespace AgoraChat
                     JSONObject jo = jn.AsObject;
                     From = jo["from"].Value;
                     To = jo["to"].Value;
-                    HasReadAck = jo["hasReadAck"].AsBool;
                     HasDeliverAck = jo["hasDeliverAck"].AsBool;
                     LocalTime = (long)jo["localTime"].AsDouble;
                     ServerTime = (long)jo["serverTime"].AsDouble;
@@ -958,12 +1042,42 @@ namespace AgoraChat
                     Attributes = AttributeValue.DictFromJsonObject(jo["attr"].AsObject);
                     // body:{type:iType, "body":{object}}
                     Body = ModelHelper.CreateBodyWithJsonObject(jo["body"]);
-                    IsNeedGroupAck = jo["isNeedGroupAck"].AsBool;
+                    Bodies = new List<IMessageBody>();
+                    if (!jo["bodies"].IsNull && jo["bodies"].IsArray)
+                    {
+                        foreach (JSONNode bNode in jo["bodies"].AsArray)
+                        {
+                            IMessageBody parsedBody = ModelHelper.CreateBodyWithJsonObject(bNode);
+                            if (parsedBody != null) Bodies.Add(parsedBody);
+                        }
+                    }
+                    if (Bodies.Count == 0 && Body != null)
+                    {
+                        Bodies.Add(Body);
+                    }
+                    else if (Body == null && Bodies.Count > 0)
+                    {
+                        Body = Bodies[0];
+                    }
+                    if (!jo["isNeedReadReceipt"].IsNull) IsNeedReadReceipt = jo["isNeedReadReceipt"].AsBool;
+                    if (!jo["isPeerRead"].IsNull) IsPeerRead = jo["isPeerRead"].AsBool;
+                    if (!jo["readReceiptCount"].IsNull) ReadReceiptCount = jo["readReceiptCount"].AsInt;
                     IsRead = jo["isRead"].AsBool;
                     MessageOnlineState = jo["messageOnlineState"].AsBool;
                     IsThread = jo["isThread"].AsBool;
                     Broadcast = jo["broadcast"].AsBool;
                     IsContentReplaced = jo["isContentReplaced"].AsBool;
+                    if (!jo["conversationUpdateEnabled"].IsNull) ConversationUpdateEnabled = jo["conversationUpdateEnabled"].AsBool;
+                    if (!jo["unreadEnabled"].IsNull) UnreadEnabled = jo["unreadEnabled"].AsBool;
+                    if (!jo["historyStorageEnabled"].IsNull) HistoryStorageEnabled = jo["historyStorageEnabled"].AsBool;
+                    if (!jo["senderInfo"].IsNull && jo["senderInfo"].IsObject)
+                    {
+                        SenderInfo = ModelHelper.CreateWithJsonObject<SenderInfo>(jo["senderInfo"]);
+                    }
+                    if (!jo["streamChunk"].IsNull && jo["streamChunk"].IsObject)
+                    {
+                        StreamChunk = ModelHelper.CreateWithJsonObject<StreamChunk>(jo["streamChunk"]);
+                    }
                 }
             }
         }
@@ -973,7 +1087,7 @@ namespace AgoraChat
             JSONObject jo = new JSONObject();
             jo.AddWithoutNull("from", From);
             jo.AddWithoutNull("to", To);
-            jo.AddWithoutNull("hasReadAck", HasReadAck);
+            jo.AddWithoutNull("isPeerRead", IsPeerRead);
             jo.AddWithoutNull("hasDeliverAck", HasDeliverAck);
             jo.AddWithoutNull("localTime", LocalTime);
             jo.AddWithoutNull("serverTime", ServerTime);
@@ -989,13 +1103,28 @@ namespace AgoraChat
             {
                 jo.AddWithoutNull("attr", jn);
             }
-            jo.AddWithoutNull("body", Body.ToJsonObject());
-            jo.AddWithoutNull("isNeedGroupAck", IsNeedGroupAck);
+            if (Body != null)
+            {
+                jo.AddWithoutNull("body", Body.ToJsonObject());
+            }
+            if (Bodies != null && Bodies.Count > 0)
+            {
+                JSONArray jaBodies = new JSONArray();
+                foreach (IMessageBody b in Bodies)
+                {
+                    if (b != null) jaBodies.Add(b.ToJsonObject());
+                }
+                jo.AddWithoutNull("bodies", jaBodies);
+            }
+            jo.AddWithoutNull("isNeedReadReceipt", IsNeedReadReceipt);
             jo.AddWithoutNull("isRead", IsRead);
             jo.AddWithoutNull("messageOnlineState", MessageOnlineState);
             jo.AddWithoutNull("isThread", IsThread);
             jo.AddWithoutNull("broadcast", Broadcast);
             jo.AddWithoutNull("isContentReplaced", IsContentReplaced);
+            jo.AddWithoutNull("conversationUpdateEnabled", ConversationUpdateEnabled);
+            jo.AddWithoutNull("unreadEnabled", UnreadEnabled);
+            jo.AddWithoutNull("historyStorageEnabled", HistoryStorageEnabled);
 
             if (null != _receiverList && _receiverList.Count > 0)
             {

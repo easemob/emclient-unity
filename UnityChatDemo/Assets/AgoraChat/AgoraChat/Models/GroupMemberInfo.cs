@@ -42,6 +42,42 @@ namespace AgoraChat
          */
         public GroupPermissionType Role;
 
+        /**
+         * \~chinese
+         * 群成员在群内的群昵称/名片。
+         *
+         * \~english
+         * The group member's namecard in the group.
+         */
+        public string Namecard = "";
+
+        /**
+         * \~chinese
+         * 群成员头像 URL。
+         *
+         * \~english
+         * The avatar URL of the group member.
+         */
+        public string Avatar = "";
+
+        /**
+         * \~chinese
+         * 群成员全局用户昵称。
+         *
+         * \~english
+         * The user nickname of the group member.
+         */
+        public string Nickname = "";
+
+        /**
+         * \~chinese
+         * 成员信息最后更新时间戳（毫秒）。
+         *
+         * \~english
+         * The timestamp when the member info was last updated, in milliseconds.
+         */
+        public long UpdateTime = 0;
+
         [Preserve]
         public GroupMemberInfo()
         {
@@ -62,6 +98,10 @@ namespace AgoraChat
             jsonObject.AddWithoutNull("memberId", MemberId);
             jsonObject.AddWithoutNull("joinedTimestamp", JoinedTimestamp);
             jsonObject.AddWithoutNull("role", (int)Role);
+            jsonObject.AddWithoutNull("namecard", Namecard);
+            jsonObject.AddWithoutNull("avatar", Avatar);
+            jsonObject.AddWithoutNull("nickname", Nickname);
+            jsonObject.AddWithoutNull("updateTime", UpdateTime);
             return jsonObject;
         }
 
@@ -82,6 +122,26 @@ namespace AgoraChat
                 if (!jsonObject["role"].IsNull)
                 {
                     Role = (GroupPermissionType)jsonObject["role"].AsInt;
+                }
+
+                if (!jsonObject["namecard"].IsNull)
+                {
+                    Namecard = jsonObject["namecard"].Value;
+                }
+
+                if (!jsonObject["avatar"].IsNull)
+                {
+                    Avatar = jsonObject["avatar"].Value;
+                }
+
+                if (!jsonObject["nickname"].IsNull)
+                {
+                    Nickname = jsonObject["nickname"].Value;
+                }
+
+                if (!jsonObject["updateTime"].IsNull)
+                {
+                    UpdateTime = (long)jsonObject["updateTime"].AsDouble;
                 }
             }
         }

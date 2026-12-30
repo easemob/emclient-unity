@@ -363,6 +363,21 @@ namespace sdk_wrapper
             configs->privateConfigs()->chatPort() = im_port;
         }
 
+        if (jnode.HasMember("webSocketServer") && jnode["webSocketServer"].IsString()) {
+            string ws_server = jnode["webSocketServer"].GetString();
+            configs->privateConfigs()->webSocketServer() = ws_server;
+        }
+
+        if (jnode.HasMember("webSocketPort") && jnode["webSocketPort"].IsInt()) {
+            int ws_port = jnode["webSocketPort"].GetInt();
+            configs->privateConfigs()->webSocketPort() = ws_port;
+        }
+
+        if (jnode.HasMember("enableTLSConnection") && jnode["enableTLSConnection"].IsBool()) {
+            bool enable_tls = jnode["enableTLSConnection"].GetBool();
+            configs->privateConfigs()->enableTLSConnection(enable_tls);
+        }
+
         if (jnode.HasMember("enableDnsConfig") && jnode["enableDnsConfig"].IsBool()) {
             bool enable_dns_config = jnode["enableDnsConfig"].GetBool();
             configs->privateConfigs()->enableDnsConfig(enable_dns_config);
@@ -378,11 +393,6 @@ namespace sdk_wrapper
             }
         }
 
-        if (jnode.HasMember("autoLogin") && jnode["autoLogin"].IsBool()) {
-            bool auto_login = jnode["autoLogin"].GetBool();
-            // according to old code, not set auto_login
-        }
-
         if (jnode.HasMember("acceptInvitationAlways") && jnode["acceptInvitationAlways"].IsBool()) {
             bool accept_invitation_always = jnode["acceptInvitationAlways"].GetBool();
             configs->setAutoAcceptFriend(accept_invitation_always);
@@ -391,11 +401,6 @@ namespace sdk_wrapper
         if (jnode.HasMember("autoAcceptGroupInvitation") && jnode["autoAcceptGroupInvitation"].IsBool()) {
             bool auto_accept_group_invitation = jnode["autoAcceptGroupInvitation"].GetBool();
             configs->setAutoAcceptGroup(auto_accept_group_invitation);
-        }
-
-        if (jnode.HasMember("requireAck") && jnode["requireAck"].IsBool()) {
-            bool require_ack = jnode["requireAck"].GetBool();
-            configs->setRequireReadAck(require_ack);
         }
 
         if (jnode.HasMember("requireDeliveryAck") && jnode["requireDeliveryAck"].IsBool()) {
@@ -440,7 +445,7 @@ namespace sdk_wrapper
 
         if (jnode.HasMember("myUUID") && jnode["myUUID"].IsString()) {
             string myUUID = jnode["myUUID"].GetString();
-            configs->setMyUUID(myUUID);
+            configs->setDeviceUuid(myUUID);
         }
 
         if (jnode.HasMember("enableEmptyConversation") && jnode["enableEmptyConversation"].IsBool()) {
@@ -481,6 +486,45 @@ namespace sdk_wrapper
         if (jnode.HasMember("includeSendMessageInMessageListener") && jnode["includeSendMessageInMessageListener"].IsBool()) {
             bool include_send_message_in_message_listener = jnode["includeSendMessageInMessageListener"].GetBool();
             configs->setIncludeSendMessageInMessageListener(include_send_message_in_message_listener);
+        }
+
+        if (jnode.HasMember("enableChatroomConversation") && jnode["enableChatroomConversation"].IsBool()) {
+            configs->setEnableChatroomConversation(jnode["enableChatroomConversation"].GetBool());
+        }
+
+        if (jnode.HasMember("enableUserInfo") && jnode["enableUserInfo"].IsBool()) {
+            configs->setEnableUserInfo(jnode["enableUserInfo"].GetBool());
+        }
+
+        if (jnode.HasMember("dataSyncType") && jnode["dataSyncType"].IsInt()) {
+            configs->setDataSyncType(jnode["dataSyncType"].GetInt());
+        }
+
+        if (jnode.HasMember("dohVendor") && jnode["dohVendor"].IsInt()) {
+            configs->setDohVendor(jnode["dohVendor"].GetInt());
+        }
+
+        if (jnode.HasMember("userNtpServers") && jnode["userNtpServers"].IsArray()) {
+            configs->setUserNtpServers(MyJson::FromJsonObjectToVector(jnode["userNtpServers"]));
+        }
+
+        if (jnode.HasMember("disconnectNotifyThreshold") && jnode["disconnectNotifyThreshold"].IsInt()) {
+            configs->setDisconnectNotifyThreshold(jnode["disconnectNotifyThreshold"].GetInt());
+        }
+
+        if (jnode.HasMember("useAgoraChatDomain") && jnode["useAgoraChatDomain"].IsBool()) {
+            configs->setUseAgoraChatDomain(jnode["useAgoraChatDomain"].GetBool());
+        }
+
+        if (jnode.HasMember("dedicatedDomain") && jnode["dedicatedDomain"].IsString()) {
+            string dedicated_domain = jnode["dedicatedDomain"].GetString();
+            if (!dedicated_domain.empty()) {
+                configs->setDedicatedDomain(dedicated_domain);
+            }
+        }
+
+        if (jnode.HasMember("autoFetchReactionLatestUsers") && jnode["autoFetchReactionLatestUsers"].IsBool()) {
+            configs->setAutoFetchReactionLatestUsers(jnode["autoFetchReactionLatestUsers"].GetBool());
         }
 
         //TODO: need to Area code later
@@ -734,9 +778,13 @@ namespace sdk_wrapper
 
     void Message::ToJsonObjectWithBody(Writer<StringBuffer>& writer, EMMessagePtr msg)
     {
-        if (nullptr == msg) return;
+        if (nullptr == msg || msg->bodies().empty()) return;
+        ToJsonObjectWithSingleBody(writer, msg->bodies().front());
+    }
 
-        auto body = msg->bodies().front();
+    void Message::ToJsonObjectWithSingleBody(Writer<StringBuffer>& writer, EMMessageBodyPtr body)
+    {
+        if (nullptr == body) return;
 
         EMMessageBody::EMMessageBodyType btype = body->type();
 
@@ -820,6 +868,9 @@ namespace sdk_wrapper
 
                         writer.Key("fileStatus");
                         writer.Int(DownLoadStatusToInt(ptr->downloadStatus()));
+
+                        writer.Key("uuid");
+                        writer.String(ptr->resolvedUuid().c_str());
                     }
                     break;
                     case EMMessageBody::IMAGE:
@@ -837,6 +888,9 @@ namespace sdk_wrapper
                         writer.Key("remotePath");
                         writer.String(ptr->remotePath().c_str());
 
+                        writer.Key("uuid");
+                        writer.String(ptr->resolvedUuid().c_str());
+
                         writer.Key("thumbnailLocalPath");
                         writer.String(ptr->thumbnailLocalPath().c_str());
 
@@ -848,6 +902,18 @@ namespace sdk_wrapper
 
                         writer.Key("thumbnailStatus");
                         writer.Int(DownLoadStatusToInt(ptr->thumbnailDownloadStatus()));
+
+                        writer.Key("bigImageLocalPath");
+                        writer.String(ptr->bigImageLocalPath().c_str());
+
+                        writer.Key("bigImageRemotePath");
+                        writer.String(ptr->bigImageRemotePath().c_str());
+
+                        writer.Key("bigImageStatus");
+                        writer.Int(DownLoadStatusToInt(ptr->bigImageDownloadStatus()));
+
+                        writer.Key("imageType");
+                        writer.Int((int)ptr->imageType());
 
                         writer.Key("height");
                         writer.Double(ptr->size().mHeight);
@@ -869,13 +935,6 @@ namespace sdk_wrapper
 
                         writer.Key("isGif");
                         writer.Bool(ptr->isGif());
-
-                        //writer.Key("ThumbnaiDownStatus");
-                        //writer.Int((int)ptr->thumbnailDownloadStatus());
-
-                        // Not find original related !!!
-                        //writer.Key("Original");
-                        //writer.Bool((int)ptr->downloadStatus());
                     }
                     break;
                     case EMMessageBody::VOICE:
@@ -893,6 +952,9 @@ namespace sdk_wrapper
                         writer.Key("remotePath");
                         writer.String(ptr->remotePath().c_str());
 
+                        writer.Key("uuid");
+                        writer.String(ptr->resolvedUuid().c_str());
+
                         writer.Key("fileSize");
                         writer.Int64(ptr->fileLength());
 
@@ -901,6 +963,9 @@ namespace sdk_wrapper
 
                         writer.Key("duration");
                         writer.Int(ptr->duration());
+
+                        writer.Key("text");
+                        writer.String(ptr->text().c_str());
                     }
                     break;
                     case EMMessageBody::VIDEO:
@@ -1209,9 +1274,29 @@ namespace sdk_wrapper
                 ptr->setGif(isGif);
             }
 
-            //if (body.HasMember("sendOriginalImage") && body["sendOriginalImage"].IsBool()) {
-            //    bool b = body["sendOriginalImage"].GetBool();            
-            //}
+            if (body.HasMember("uuid") && body["uuid"].IsString()) {
+                ptr->setUuid(body["uuid"].GetString());
+            }
+
+            if (body.HasMember("bigImageLocalPath") && body["bigImageLocalPath"].IsString()) {
+                ptr->setBigImageLocalPath(body["bigImageLocalPath"].GetString());
+            }
+
+            if (body.HasMember("bigImageRemotePath") && body["bigImageRemotePath"].IsString()) {
+                ptr->setBigImageRemotePath(body["bigImageRemotePath"].GetString());
+            }
+
+            if (body.HasMember("bigImageStatus") && body["bigImageStatus"].IsInt()) {
+                ptr->setBigImageDownloadStatus(DownLoadStatusFromInt(body["bigImageStatus"].GetInt()));
+            }
+
+            if (body.HasMember("imageType") && body["imageType"].IsInt()) {
+                ptr->setImageType(static_cast<EMImageMessageBody::ImageType>(body["imageType"].GetInt()));
+            }
+
+            if (body.HasMember("sendOriginalImage") && body["sendOriginalImage"].IsBool() && body["sendOriginalImage"].GetBool()) {
+                ptr->setImageType(EMImageMessageBody::IMAGE_TYPE_ORIGINAL);
+            }
 
             bodyptr = dynamic_pointer_cast<EMMessageBody>(ptr);
         }
@@ -1254,6 +1339,14 @@ namespace sdk_wrapper
             if (body.HasMember("duration") && body["duration"].IsInt()) {
                 int i = body["duration"].GetInt();
                 ptr->setDuration(i);
+            }
+
+            if (body.HasMember("uuid") && body["uuid"].IsString()) {
+                ptr->setUuid(body["uuid"].GetString());
+            }
+
+            if (body.HasMember("text") && body["text"].IsString()) {
+                ptr->setText(body["text"].GetString());
             }
 
             bodyptr = dynamic_pointer_cast<EMMessageBody>(ptr);
@@ -1411,6 +1504,44 @@ namespace sdk_wrapper
         return FromJsonObjectToBody(d);
     }
 
+    void Message::ToJsonObjectWithSenderInfo(Writer<StringBuffer>& writer, const EMMessage::EMSenderInfoPtr& senderInfo)
+    {
+        if (!senderInfo) return;
+        writer.StartObject();
+        writer.Key("userId");
+        writer.String(senderInfo->userId().c_str());
+        writer.Key("nickname");
+        writer.String(senderInfo->nickname().c_str());
+        writer.Key("avatar");
+        writer.String(senderInfo->avatar().c_str());
+        writer.Key("namecard");
+        writer.String(senderInfo->namecard().c_str());
+        writer.Key("remark");
+        writer.String(senderInfo->remark().c_str());
+        writer.EndObject();
+    }
+
+    void Message::ToJsonObjectWithStreamChunk(Writer<StringBuffer>& writer, const EMStreamChunkPtr& streamChunk)
+    {
+        if (!streamChunk) return;
+        writer.StartObject();
+        writer.Key("status");
+        writer.Int(static_cast<int>(streamChunk->getStatus()));
+        writer.Key("isCompleted");
+        writer.Bool(streamChunk->isCompleted());
+        writer.Key("sequenceNumber");
+        writer.Uint(streamChunk->getSequenceNumber());
+        writer.Key("errorCode");
+        writer.Uint(streamChunk->getErrorCode());
+        writer.Key("finishReason");
+        writer.Int(streamChunk->getFinishReason());
+        writer.Key("chunk");
+        writer.String(streamChunk->getChunk().c_str());
+        writer.Key("customType");
+        writer.String(streamChunk->getCustomType().c_str());
+        writer.EndObject();
+    }
+
     void Message::ToJsonObjectWithMessage(Writer<StringBuffer>& writer, EMMessagePtr msg)
     {
         if (nullptr == msg) return;
@@ -1450,11 +1581,14 @@ namespace sdk_wrapper
             writer.Key("hasDeliverAck");
             writer.Bool(msg->isDeliverAcked());
 
-            writer.Key("hasReadAck");
-            writer.Bool(msg->isReadAcked());
+            writer.Key("isPeerRead");
+            writer.Bool(msg->isPeerRead());
 
-            writer.Key("isNeedGroupAck");
-            writer.Bool(msg->isNeedGroupAck());
+            writer.Key("isNeedReadReceipt");
+            writer.Bool(msg->isNeedReadReceipt());
+
+            writer.Key("readReceiptCount");
+            writer.Int(msg->readReceiptCount());
 
             writer.Key("isRead");
             writer.Bool(msg->isRead());
@@ -1483,8 +1617,34 @@ namespace sdk_wrapper
             writer.Key("isContentReplaced");
             writer.Bool(msg->isContentReplaced());
 
+            writer.Key("conversationUpdateEnabled");
+            writer.Bool(msg->isConversationUpdateEnabled());
+
+            writer.Key("unreadEnabled");
+            writer.Bool(msg->isUnreadEnabled());
+
+            writer.Key("historyStorageEnabled");
+            writer.Bool(msg->isHistoryStorageEnabled());
+
+            if (msg->senderInfo()) {
+                writer.Key("senderInfo");
+                Message::ToJsonObjectWithSenderInfo(writer, msg->senderInfo());
+            }
+
+            if (msg->getStreamChunk()) {
+                writer.Key("streamChunk");
+                Message::ToJsonObjectWithStreamChunk(writer, msg->getStreamChunk());
+            }
+
             writer.Key("body");
             Message::ToJsonObjectWithBody(writer, msg);
+
+            writer.Key("bodies");
+            writer.StartArray();
+            for (const auto& b : msg->bodies()) {
+                Message::ToJsonObjectWithSingleBody(writer, b);
+            }
+            writer.EndArray();
         }
         writer.EndObject();
     }
@@ -1548,13 +1708,33 @@ namespace sdk_wrapper
             msg_id = jnode["msgId"].GetString();
         }
 
-        EMMessageBodyPtr body = FromJsonObjectToBody(jnode["body"]);
+        std::vector<EMMessageBodyPtr> bodyList;
+        if (jnode.HasMember("bodies") && jnode["bodies"].IsArray() && jnode["bodies"].Size() > 0) {
+            for (SizeType i = 0; i < jnode["bodies"].Size(); ++i) {
+                EMMessageBodyPtr item = FromJsonObjectToBody(jnode["bodies"][i]);
+                if (item) bodyList.push_back(item);
+            }
+        }
+        if (bodyList.empty() && jnode.HasMember("body")) {
+            EMMessageBodyPtr single = FromJsonObjectToBody(jnode["body"]);
+            if (single) bodyList.push_back(single);
+        }
 
         EMMessagePtr msg = nullptr;
-        if (EMMessage::EMMessageDirection::SEND == direction)
-            msg = EMMessage::createSendMessage(from, to, body, msg_type);
-        else
+        if (EMMessage::EMMessageDirection::SEND == direction) {
+            if (bodyList.size() > 1) {
+                msg = EMMessage::createSendMessage(from, to, bodyList, msg_type);
+            } else {
+                EMMessageBodyPtr body = bodyList.empty() ? nullptr : bodyList.front();
+                msg = EMMessage::createSendMessage(from, to, body, msg_type);
+            }
+        } else {
+            EMMessageBodyPtr body = bodyList.empty() ? nullptr : bodyList.front();
             msg = EMMessage::createReceiveMessage(from, to, body, msg_type, msg_id);
+            for (size_t i = 1; i < bodyList.size(); ++i) {
+                msg->addBody(bodyList[i]);
+            }
+        }
 
         msg->setMsgId(msg_id);
         msg->setMsgDirection(direction);
@@ -1591,12 +1771,32 @@ namespace sdk_wrapper
 
         if (jnode.HasMember("hasReadAck") && jnode["hasReadAck"].IsBool()) {
             bool b = jnode["hasReadAck"].GetBool();
-            msg->setIsReadAcked(b);
+            msg->setIsPeerRead(b);
+        }
+
+        if (jnode.HasMember("isPeerRead") && jnode["isPeerRead"].IsBool()) {
+            msg->setIsPeerRead(jnode["isPeerRead"].GetBool());
         }
 
         if (jnode.HasMember("isNeedGroupAck") && jnode["isNeedGroupAck"].IsBool()) {
             bool b = jnode["isNeedGroupAck"].GetBool();
-            msg->setIsNeedGroupAck(b);
+            msg->setIsNeedReadReceipt(b);
+        }
+
+        if (jnode.HasMember("isNeedReadReceipt") && jnode["isNeedReadReceipt"].IsBool()) {
+            msg->setIsNeedReadReceipt(jnode["isNeedReadReceipt"].GetBool());
+        }
+
+        if (jnode.HasMember("conversationUpdateEnabled") && jnode["conversationUpdateEnabled"].IsBool()) {
+            msg->setConversationUpdateEnabled(jnode["conversationUpdateEnabled"].GetBool());
+        }
+
+        if (jnode.HasMember("unreadEnabled") && jnode["unreadEnabled"].IsBool()) {
+            msg->setUnreadEnabled(jnode["unreadEnabled"].GetBool());
+        }
+
+        if (jnode.HasMember("historyStorageEnabled") && jnode["historyStorageEnabled"].IsBool()) {
+            msg->setHistoryStorageEnabled(jnode["historyStorageEnabled"].GetBool());
         }
 
         if (jnode.HasMember("isRead") && jnode["isRead"].IsBool()) {
@@ -2018,6 +2218,15 @@ namespace sdk_wrapper
         writer.Key("pinnedTime");
         writer.Int64(conversation->pinnedTime());
 
+        writer.Key("conversationName");
+        writer.String(conversation->conversationName().c_str());
+
+        writer.Key("conversationAvatar");
+        writer.String(conversation->conversationAvatar().c_str());
+
+        writer.Key("readTimestamp");
+        writer.Int64(conversation->getReadTimestamp());
+
         string ext = conversation->extField();
         map<string, string> ext_map = MyJson::FromJsonToMap(ext);
         if (ext_map.size() > 0) {
@@ -2214,10 +2423,12 @@ namespace sdk_wrapper
         writer.String(group_read_ack->msgPtr->msgId().c_str());
 
         writer.Key("from");
-        writer.String(group_read_ack->from.c_str());
+        writer.String(group_read_ack->from ? group_read_ack->from->userId.c_str() : "");
 
-        writer.Key("content");
-        writer.String(group_read_ack->content.c_str());
+        if (group_read_ack->from) {
+            writer.Key("fromMember");
+            Group::ToJsonObject(writer, group_read_ack->from);
+        }
 
         writer.Key("count");
         writer.Int(group_read_ack->count);
@@ -2245,7 +2456,7 @@ namespace sdk_wrapper
 
         StringBuffer s;
         Writer<StringBuffer> writer(s);
-        EMMessageEncoder::encodeReactionToJsonWriter(writer, reaction);
+        ToJsonObject(writer, reaction);
         return s.GetString();
     }
 
@@ -2504,20 +2715,23 @@ namespace sdk_wrapper
         writer.Bool(group->groupAllMembersMuted());
 
         if (nullptr != group->groupSetting()) {
-            //writer.Key("options");
-            //JsonObject(writer, group->groupSetting());
-
             writer.Key("maxUserCount");
             writer.Int(group->groupSetting()->maxUserCount());
 
-            writer.Key("isMemberOnly");
-            writer.Bool(IsMemberOnly(group->groupSetting()->style()));
-
-            writer.Key("isMemberAllowToInvite");
-            writer.Bool(IsMemberAllowToInvite(group->groupSetting()->style()));
-
             writer.Key("ext");
             writer.String(group->groupSetting()->extension().c_str());
+
+            writer.Key("isPublic");
+            writer.Bool(group->groupSetting()->isPublic());
+
+            writer.Key("joinApprovalRequired");
+            writer.Bool(group->groupSetting()->joinApprovalRequired());
+
+            writer.Key("allowInvites");
+            writer.Bool(group->groupSetting()->allowInvites());
+
+            writer.Key("groupStyleBits");
+            writer.Int(group->groupSetting()->groupStyleBits());
         }
 
         writer.Key("permissionType");
@@ -2528,6 +2742,9 @@ namespace sdk_wrapper
 
         writer.Key("avatar");
         writer.String(group->groupAvatar().c_str());
+
+        writer.Key("remindType");
+        writer.Uint(group->remindType());
 
         writer.EndObject();
     }
@@ -2563,6 +2780,18 @@ namespace sdk_wrapper
             default: role = -1; break;
         }
         writer.Int(role);
+
+        writer.Key("namecard");
+        writer.String(mucMemberInfo->namecard.c_str());
+
+        writer.Key("avatar");
+        writer.String(mucMemberInfo->avatar.c_str());
+
+        writer.Key("nickname");
+        writer.String(mucMemberInfo->nickname.c_str());
+
+        writer.Key("updateTime");
+        writer.Int64(mucMemberInfo->updateTime);
 
         writer.EndObject();
     }
@@ -2625,8 +2854,14 @@ namespace sdk_wrapper
     {
         writer.StartObject();
 
-        writer.Key("style");
-        writer.Int(GroupStyleToInt(setting->style()));
+        writer.Key("isPublic");
+        writer.Bool(setting->isPublic());
+
+        writer.Key("joinApprovalRequired");
+        writer.Bool(setting->joinApprovalRequired());
+
+        writer.Key("allowInvites");
+        writer.Bool(setting->allowInvites());
 
         writer.Key("maxCount");
         writer.Int(setting->maxUserCount());
@@ -2642,16 +2877,18 @@ namespace sdk_wrapper
 
     EMMucSettingPtr Group::JsonObjectToMucSetting(const Value& jnode)
     {
-        EMMucSetting::EMMucStyle style = GroupStyleFromInt(jnode["style"].GetInt());
-        int count = jnode["maxCount"].GetInt();
-        bool invite_need_confirm = jnode["inviteNeedConfirm"].GetBool();
+        bool is_public = jnode.HasMember("isPublic") && jnode["isPublic"].IsBool() ? jnode["isPublic"].GetBool() : false;
+        bool join_approval = jnode.HasMember("joinApprovalRequired") && jnode["joinApprovalRequired"].IsBool() ? jnode["joinApprovalRequired"].GetBool() : false;
+        bool allow_invites = jnode.HasMember("allowInvites") && jnode["allowInvites"].IsBool() ? jnode["allowInvites"].GetBool() : false;
+        int count = jnode.HasMember("maxCount") && jnode["maxCount"].IsInt() ? jnode["maxCount"].GetInt() : 200;
+        bool invite_need_confirm = jnode.HasMember("inviteNeedConfirm") && jnode["inviteNeedConfirm"].IsBool() ? jnode["inviteNeedConfirm"].GetBool() : false;
 
         string ext = "";
-        if (jnode.HasMember("ext")) {
+        if (jnode.HasMember("ext") && jnode["ext"].IsString()) {
             ext = jnode["ext"].GetString();
         }
 
-        EMMucSettingPtr setting = EMMucSettingPtr(new EMMucSetting(style, count, invite_need_confirm, ext));
+        EMMucSettingPtr setting = EMMucSettingPtr(new EMMucSetting(is_public, join_approval, allow_invites, count, invite_need_confirm, ext));
         return setting;
     }
 
@@ -2881,6 +3118,25 @@ namespace sdk_wrapper
 
             writer.Key("list");
             Group::ToJsonObject(writer, memberInfoList);
+        }
+        writer.EndObject();
+
+        string data = s.GetString();
+        return data;
+    }
+
+    string CursorResult::ToJson(string cursor, const EMConversationList& conv_list)
+    {
+        StringBuffer s;
+        Writer<StringBuffer> writer(s);
+
+        writer.StartObject();
+        {
+            writer.Key("cursor");
+            writer.String(cursor.c_str());
+
+            writer.Key("list");
+            Conversation::ToJsonObject(writer, conv_list);
         }
         writer.EndObject();
 
@@ -3574,6 +3830,7 @@ namespace sdk_wrapper
         case EMMultiDevicesListener::MultiDevicesOperation::GROUP_REMOVE_USER_WHITE_LIST: return 31;
         case EMMultiDevicesListener::MultiDevicesOperation::GROUP_ALL_BAN: return 32;
         case EMMultiDevicesListener::MultiDevicesOperation::GROUP_REMOVE_ALL_BAN: return 33;
+        case EMMultiDevicesListener::MultiDevicesOperation::GROUP_UPDATED: return 34;
         case EMMultiDevicesListener::MultiDevicesOperation::THREAD_CREATE: return 40;
         case EMMultiDevicesListener::MultiDevicesOperation::THREAD_DESTROY: return 41;
         case EMMultiDevicesListener::MultiDevicesOperation::THREAD_JOIN: return 42;
@@ -3588,6 +3845,8 @@ namespace sdk_wrapper
         case EMMultiDevicesListener::MultiDevicesOperation::CONVERSATION_DELETED: return 62;
         case EMMultiDevicesListener::MultiDevicesOperation::CONVERSATION_MARK: return 63;
         case EMMultiDevicesListener::MultiDevicesOperation::CONVERSATION_MUTE_INFO_CHANGED: return 64;
+        case EMMultiDevicesListener::MultiDevicesOperation::CONVERSATION_UNREAD_MESSAGECOUNT_CLEARED: return 65;
+        case EMMultiDevicesListener::MultiDevicesOperation::ALL_CONVERSATION_UNREAD_MESSAGECOUNT_CLEARED: return 66;
         default:
             return -1;
         }
@@ -3626,6 +3885,7 @@ namespace sdk_wrapper
         case 31: return EMMultiDevicesListener::MultiDevicesOperation::GROUP_REMOVE_USER_WHITE_LIST;
         case 32: return EMMultiDevicesListener::MultiDevicesOperation::GROUP_ALL_BAN;
         case 33: return EMMultiDevicesListener::MultiDevicesOperation::GROUP_REMOVE_ALL_BAN;
+        case 34: return EMMultiDevicesListener::MultiDevicesOperation::GROUP_UPDATED;
         case 40: return EMMultiDevicesListener::MultiDevicesOperation::THREAD_CREATE;
         case 41: return EMMultiDevicesListener::MultiDevicesOperation::THREAD_DESTROY;
         case 42: return EMMultiDevicesListener::MultiDevicesOperation::THREAD_JOIN;
@@ -3640,6 +3900,8 @@ namespace sdk_wrapper
         case 62: return EMMultiDevicesListener::MultiDevicesOperation::CONVERSATION_DELETED;
         case 63: return EMMultiDevicesListener::MultiDevicesOperation::CONVERSATION_MARK;
         case 64: return EMMultiDevicesListener::MultiDevicesOperation::CONVERSATION_MUTE_INFO_CHANGED;
+        case 65: return EMMultiDevicesListener::MultiDevicesOperation::CONVERSATION_UNREAD_MESSAGECOUNT_CLEARED;
+        case 66: return EMMultiDevicesListener::MultiDevicesOperation::ALL_CONVERSATION_UNREAD_MESSAGECOUNT_CLEARED;
         default: return EMMultiDevicesListener::MultiDevicesOperation::UNKNOW;
         }
     }
@@ -3706,6 +3968,12 @@ namespace sdk_wrapper
 
         writer.Key("remark");
         writer.String(contact->getRemark().c_str());
+
+        writer.Key("createdAt");
+        writer.Int64(contact->getCreatedAt());
+
+        writer.Key("updatedAt");
+        writer.Int64(contact->getUpdatedAt());
 
         writer.EndObject();
     }
@@ -3779,11 +4047,6 @@ namespace sdk_wrapper
         if (jnode.HasMember("direction") && jnode["direction"].IsInt()) {
             int direction = jnode["direction"].GetInt();
             option->setDirection(Conversation::EMMessageSearchDirectionFromInt(direction));
-        }
-
-        if (jnode.HasMember("from") && jnode["from"].IsString()) {
-            std::string from = jnode["from"].GetString();
-            option->setFrom(from);
         }
 
         if (jnode.HasMember("fromIds") && jnode["fromIds"].IsArray()) {
@@ -4148,5 +4411,448 @@ namespace sdk_wrapper
 
         std::string data = s.GetString();
         return data;
+    }
+
+    UserInfo UserInfo::FromEMUserInfo(const EMUserInfo& emUi)
+    {
+        UserInfo ui;
+        ui.userId = emUi.userId();
+        ui.nickName = emUi.nickname();
+        ui.avatarUrl = emUi.avatarUrl();
+        ui.email = emUi.mail();
+        ui.phoneNumber = emUi.phone();
+        ui.signature = emUi.sign();
+        ui.birth = emUi.birth();
+        ui.ext = emUi.ext();
+        if (!emUi.gender().empty()) {
+            try { ui.gender = std::stoi(emUi.gender()); } catch (...) { ui.gender = 0; }
+        }
+        return ui;
+    }
+
+    void UserInfo::ToJsonObject(Writer<StringBuffer>& writer, const EMUserInfo& emUi)
+    {
+        UserInfo ui = FromEMUserInfo(emUi);
+        ToJsonObject(writer, ui);
+    }
+
+    string UserInfo::ToJson(const EMUserInfo& emUi)
+    {
+        StringBuffer s;
+        Writer<StringBuffer> writer(s);
+        ToJsonObject(writer, emUi);
+        return s.GetString();
+    }
+
+    string UserInfo::ToJson(const vector<EMUserInfoPtr>& list)
+    {
+        StringBuffer s;
+        Writer<StringBuffer> writer(s);
+        writer.StartArray();
+        for (const auto& item : list) {
+            if (item) {
+                ToJsonObject(writer, *item);
+            }
+        }
+        writer.EndArray();
+        return s.GetString();
+    }
+
+    string UserInfo::ToJson(const map<string, EMUserInfo>& umap)
+    {
+        StringBuffer s;
+        Writer<StringBuffer> writer(s);
+        writer.StartObject();
+        for (const auto& kv : umap) {
+            writer.Key(kv.first.c_str());
+            ToJsonObject(writer, kv.second);
+        }
+        writer.EndObject();
+        return s.GetString();
+    }
+
+    void MessageReceipt::ToJsonObject(Writer<StringBuffer>& writer, const EMMessageReceiptPtr& receipt)
+    {
+        if (!receipt) return;
+        writer.StartObject();
+        writer.Key("msgId");
+        writer.String(receipt->messageId().c_str());
+        writer.Key("convId");
+        writer.String(receipt->conversationId().c_str());
+        writer.Key("isPeerReceipt");
+        writer.Bool(receipt->isPeerReceipt());
+        writer.Key("readCount");
+        writer.Int(receipt->readCount());
+        writer.EndObject();
+    }
+
+    string MessageReceipt::ToJson(const EMMessageReceiptList& receipts)
+    {
+        StringBuffer s;
+        Writer<StringBuffer> writer(s);
+        writer.StartArray();
+        for (const auto& r : receipts) {
+            ToJsonObject(writer, r);
+        }
+        writer.EndArray();
+        return s.GetString();
+    }
+
+    EMMessageSearchOptionPtr SearchServerMessage::FromJsonObjectToOption(const Value& jnode)
+    {
+        EMMessageSearchOptionPtr opt = std::make_shared<EMMessageSearchOption>();
+        if (!jnode.IsObject()) return opt;
+
+        if (jnode.HasMember("keywordList") && jnode["keywordList"].IsArray()) {
+            opt->setKeywordList(MyJson::FromJsonObjectToVector(jnode["keywordList"]));
+        }
+        if (jnode.HasMember("keywordMatchType") && jnode["keywordMatchType"].IsInt()) {
+            opt->setKeywordMatchType(static_cast<EMKeywordListMatchType>(jnode["keywordMatchType"].GetInt()));
+        }
+        if (jnode.HasMember("convId") && jnode["convId"].IsString()) {
+            opt->setConversationId(jnode["convId"].GetString());
+        }
+        if (jnode.HasMember("msgTypes") && jnode["msgTypes"].IsArray()) {
+            opt->setMsgTypes(FetchMessageOption::FromJsonObjectToBodyTypeVector(jnode["msgTypes"]));
+        }
+        if (jnode.HasMember("startTime") && jnode["startTime"].IsInt64()) {
+            opt->setStartTime(jnode["startTime"].GetInt64());
+        }
+        if (jnode.HasMember("endTime") && jnode["endTime"].IsInt64()) {
+            opt->setEndTime(jnode["endTime"].GetInt64());
+        }
+        if (jnode.HasMember("searchScope") && jnode["searchScope"].IsInt()) {
+            opt->setSearchScope(Conversation::EMMessageSearchScopeFromInt(jnode["searchScope"].GetInt()));
+        }
+        return opt;
+    }
+
+    void SearchServerMessage::ToJsonObject(Writer<StringBuffer>& writer, const EMSearchServerMessageResultPtr& result)
+    {
+        if (!result) return;
+        writer.StartObject();
+        writer.Key("msgId");
+        writer.String(result->msgId().c_str());
+        writer.Key("from");
+        writer.String(result->from().c_str());
+        writer.Key("to");
+        writer.String(result->to().c_str());
+        writer.Key("convId");
+        writer.String(result->conversationId().c_str());
+        writer.Key("chatType");
+        writer.Int(Message::MsgTypeToInt(result->type()));
+        writer.Key("timestamp");
+        writer.Int64(result->timestamp());
+        if (result->body()) {
+            writer.Key("body");
+            Message::ToJsonObjectWithSingleBody(writer, result->body());
+        }
+        writer.Key("highlightTexts");
+        MyJson::ToJsonObject(writer, result->highlightTexts());
+        if (!result->ext().empty()) {
+            writer.Key("attr");
+            writer.StartObject();
+            for (const auto& kv : result->ext()) {
+                writer.Key(kv.first.c_str());
+                AttributesValue::ToJsonObjectWithAttribute(writer, kv.second);
+            }
+            writer.EndObject();
+        }
+        writer.EndObject();
+    }
+
+    string SearchServerMessage::ToJson(int count, const EMSearchServerMessageResultList& list)
+    {
+        StringBuffer s;
+        Writer<StringBuffer> writer(s);
+        writer.StartObject();
+        writer.Key("count");
+        writer.Int(count);
+        writer.Key("list");
+        writer.StartArray();
+        for (const auto& item : list) {
+            ToJsonObject(writer, item);
+        }
+        writer.EndArray();
+        writer.EndObject();
+        return s.GetString();
+    }
+
+    void ReactionV2::ToJsonObject(Writer<StringBuffer>& writer, const EMMessageReactionDetailV2Ptr& detail)
+    {
+        if (!detail) return;
+        writer.StartObject();
+        writer.Key("messageId");
+        writer.String(detail->messageId().c_str());
+        writer.Key("userId");
+        writer.String(detail->userId().c_str());
+        writer.Key("reaction");
+        writer.String(detail->reaction().c_str());
+        writer.Key("score");
+        writer.Int(detail->score());
+        writer.Key("ext");
+        writer.String(detail->ext().c_str());
+        writer.Key("createdAt");
+        writer.Int64(detail->createdAt());
+        writer.Key("updatedAt");
+        writer.Int64(detail->updatedAt());
+        writer.EndObject();
+    }
+
+    string ReactionV2::ToJson(const EMMessageReactionDetailV2Ptr& detail)
+    {
+        if (!detail) return "";
+        StringBuffer s;
+        Writer<StringBuffer> writer(s);
+        ToJsonObject(writer, detail);
+        return s.GetString();
+    }
+
+    void ReactionV2::ToJsonObject(Writer<StringBuffer>& writer, const EMMessageReactionV2Ptr& reaction)
+    {
+        if (!reaction) return;
+        writer.StartObject();
+        writer.Key("reaction");
+        writer.String(reaction->reaction().c_str());
+        writer.Key("count");
+        writer.Int64(reaction->count());
+        writer.Key("scoreSum");
+        writer.Int64(reaction->scoreSum());
+        writer.Key("firstReactionAt");
+        writer.Int64(reaction->firstReactionAt());
+        writer.Key("lastReactionAt");
+        writer.Int64(reaction->lastReactionAt());
+        writer.Key("hasLatestUsers");
+        writer.Bool(reaction->hasLatestUsers());
+        if (reaction->hasLatestUsers()) {
+            writer.Key("latestUsers");
+            MyJson::ToJsonObject(writer, reaction->latestUsers());
+        }
+        writer.EndObject();
+    }
+
+    void ReactionV2::ToJsonObject(Writer<StringBuffer>& writer, const EMMessageReactionSummaryV2Ptr& summary)
+    {
+        if (!summary) return;
+        writer.StartObject();
+        writer.Key("messageId");
+        writer.String(summary->messageId().c_str());
+        writer.Key("reactions");
+        writer.StartArray();
+        for (const auto& r : summary->reactions()) {
+            ToJsonObject(writer, r);
+        }
+        writer.EndArray();
+        writer.EndObject();
+    }
+
+    string ReactionV2::ToJson(const EMMessageReactionSummaryV2Ptr& summary)
+    {
+        if (!summary) return "";
+        StringBuffer s;
+        Writer<StringBuffer> writer(s);
+        ToJsonObject(writer, summary);
+        return s.GetString();
+    }
+
+    void ReactionV2::ToJsonObject(Writer<StringBuffer>& writer, const EMMessageReactionOperationV2Ptr& op)
+    {
+        if (!op) return;
+        writer.StartObject();
+        writer.Key("operation");
+        writer.Int(static_cast<int>(op->operation()));
+        if (op->detail()) {
+            writer.Key("detail");
+            ToJsonObject(writer, op->detail());
+        }
+        writer.EndObject();
+    }
+
+    void ReactionV2::ToJsonObject(Writer<StringBuffer>& writer, const EMMessageReactionChangeV2Ptr& change)
+    {
+        if (!change) return;
+        writer.StartObject();
+        writer.Key("messageId");
+        writer.String(change->messageId().c_str());
+        writer.Key("chatType");
+        writer.Int(change->chatType());
+        writer.Key("convId");
+        writer.String(change->conversationId().c_str());
+        if (change->summary()) {
+            writer.Key("summary");
+            ToJsonObject(writer, change->summary());
+        }
+        writer.Key("ownKnown");
+        writer.Bool(change->ownKnown());
+        if (change->ownKnown()) {
+            writer.Key("ownReactions");
+            MyJson::ToJsonObject(writer, change->ownReactions());
+        }
+        writer.Key("changedReactions");
+        MyJson::ToJsonObject(writer, change->changedReactions());
+        writer.Key("hasOperations");
+        writer.Bool(change->hasOperations());
+        if (change->hasOperations()) {
+            writer.Key("operations");
+            writer.StartArray();
+            for (const auto& op : change->operations()) {
+                ToJsonObject(writer, op);
+            }
+            writer.EndArray();
+        }
+        writer.EndObject();
+    }
+
+    string ReactionV2::ToJson(const vector<EMMessageReactionChangeV2Ptr>& changes)
+    {
+        StringBuffer s;
+        Writer<StringBuffer> writer(s);
+        writer.StartArray();
+        for (const auto& c : changes) {
+            ToJsonObject(writer, c);
+        }
+        writer.EndArray();
+        return s.GetString();
+    }
+
+    string ReactionV2::ToJson(const map<string, EMFetchReactionResultV2Ptr>& resultMap)
+    {
+        StringBuffer s;
+        Writer<StringBuffer> writer(s);
+        writer.StartObject();
+        for (const auto& kv : resultMap) {
+            writer.Key(kv.first.c_str());
+            writer.StartObject();
+            if (kv.second) {
+                if (kv.second->summary()) {
+                    writer.Key("summary");
+                    ToJsonObject(writer, kv.second->summary());
+                }
+                writer.Key("hasOwnReactions");
+                writer.Bool(kv.second->hasOwnReactions());
+                if (kv.second->hasOwnReactions()) {
+                    writer.Key("ownReactions");
+                    MyJson::ToJsonObject(writer, kv.second->ownReactions());
+                }
+                writer.Key("errorCode");
+                writer.Int(kv.second->errorCode());
+                writer.Key("errorDescription");
+                writer.String(kv.second->errorDescription().c_str());
+            }
+            writer.EndObject();
+        }
+        writer.EndObject();
+        return s.GetString();
+    }
+
+    string ReactionV2::ToJson(const map<string, EMFetchReactionLatestUsersResultV2Ptr>& resultMap)
+    {
+        StringBuffer s;
+        Writer<StringBuffer> writer(s);
+        writer.StartObject();
+        for (const auto& kv : resultMap) {
+            writer.Key(kv.first.c_str());
+            writer.StartObject();
+            if (kv.second) {
+                writer.Key("success");
+                writer.Bool(kv.second->success());
+                if (kv.second->success()) {
+                    writer.Key("latestUsers");
+                    writer.StartObject();
+                    for (const auto& lu : kv.second->latestUsers()) {
+                        writer.Key(lu.first.c_str());
+                        MyJson::ToJsonObject(writer, lu.second);
+                    }
+                    writer.EndObject();
+                }
+                writer.Key("errorCode");
+                writer.Int(kv.second->errorCode());
+                writer.Key("errorDescription");
+                writer.String(kv.second->errorDescription().c_str());
+            }
+            writer.EndObject();
+        }
+        writer.EndObject();
+        return s.GetString();
+    }
+
+    string ReactionV2::ToJsonCursor(const string& cursor, const vector<EMMessageReactionDetailV2Ptr>& details)
+    {
+        StringBuffer s;
+        Writer<StringBuffer> writer(s);
+        writer.StartObject();
+        writer.Key("cursor");
+        writer.String(cursor.c_str());
+        writer.Key("list");
+        writer.StartArray();
+        for (const auto& d : details) {
+            ToJsonObject(writer, d);
+        }
+        writer.EndArray();
+        writer.EndObject();
+        return s.GetString();
+    }
+
+    EMReactionInputV2 ReactionV2::FromJsonToInput(const Value& jnode)
+    {
+        EMReactionInputV2 input;
+        if (!jnode.IsObject()) return input;
+        if (jnode.HasMember("reaction") && jnode["reaction"].IsString()) {
+            input.reaction = jnode["reaction"].GetString();
+        }
+        if (jnode.HasMember("score") && jnode["score"].IsInt()) {
+            input.score = jnode["score"].GetInt();
+        }
+        if (jnode.HasMember("hasExt") && jnode["hasExt"].IsBool()) {
+            input.hasExt = jnode["hasExt"].GetBool();
+        }
+        if (jnode.HasMember("ext") && jnode["ext"].IsString()) {
+            input.ext = jnode["ext"].GetString();
+            if (!jnode.HasMember("hasExt")) {
+                input.hasExt = true;
+            }
+        }
+        return input;
+    }
+
+    EMReactionUpdateV2 ReactionV2::FromJsonToUpdate(const Value& jnode)
+    {
+        EMReactionUpdateV2 update;
+        if (!jnode.IsObject()) return update;
+        if (jnode.HasMember("reaction") && jnode["reaction"].IsString()) {
+            update.reaction = jnode["reaction"].GetString();
+        }
+        if (jnode.HasMember("hasScore") && jnode["hasScore"].IsBool()) {
+            update.hasScore = jnode["hasScore"].GetBool();
+        }
+        if (jnode.HasMember("score") && jnode["score"].IsInt()) {
+            update.score = jnode["score"].GetInt();
+            if (!jnode.HasMember("hasScore")) {
+                update.hasScore = true;
+            }
+        }
+        if (jnode.HasMember("hasExt") && jnode["hasExt"].IsBool()) {
+            update.hasExt = jnode["hasExt"].GetBool();
+        }
+        if (jnode.HasMember("ext") && jnode["ext"].IsString()) {
+            update.ext = jnode["ext"].GetString();
+            if (!jnode.HasMember("hasExt")) {
+                update.hasExt = true;
+            }
+        }
+        return update;
+    }
+
+    EMAddReactionOptionV2 ReactionV2::FromJsonToOption(const Value& jnode)
+    {
+        EMAddReactionOptionV2 option;
+        if (!jnode.IsObject()) return option;
+        if (jnode.HasMember("enforceUnique") && jnode["enforceUnique"].IsBool()) {
+            option.enforceUnique = jnode["enforceUnique"].GetBool();
+        }
+        if (jnode.HasMember("offlinePush") && jnode["offlinePush"].IsBool()) {
+            option.offlinePush = jnode["offlinePush"].GetBool();
+        }
+        return option;
     }
 }

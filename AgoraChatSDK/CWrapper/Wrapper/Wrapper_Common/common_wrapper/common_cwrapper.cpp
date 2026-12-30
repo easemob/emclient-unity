@@ -38,28 +38,20 @@ void InitManagerMap()
 	func_map_client["init"] = Client_InitWithOptions;
     func_map_client["changeAppKey"] = Client_ChangeAppKey;
     func_map_client["changeAppId"] = Client_ChangeAppId;
-	func_map_client["createAccount"] = Client_CreateAccount;
-	func_map_client["login"] = Client_Login;
+	func_map_client["loginWithToken"] = Client_LoginWithToken;
 	func_map_client["logout"] = Client_Logout;
 	func_map_client["getCurrentUser"] = Client_CurrentUsername;
-	func_map_client["isLoggedInBefore"] = Client_isLoggedIn;
 	func_map_client["isConnected"] = Client_isConnected;
+	func_map_client["connectionState"] = Client_ConnectionState;
+	func_map_client["getCorrectedTimestampMs"] = Client_GetCorrectedTimestampMs;
 	func_map_client["getToken"] = Client_LoginToken;
-	func_map_client["loginWithAgoraToken"] = Client_LoginWithAgoraToken;
 	func_map_client["renewToken"] = Client_RenewToken;
-	//func_map_client["autoLogin"] = Client_AutoLogin; // not support for platform
 	func_map_client["clearResource"] = Client_ClearResource;
-
-	//func_map_client["uploadLog"] = Client_UploadLog;
-	//func_map_client["compressLogs"] = Client_CompressLogs;
 
     func_map_client["runDelegateTester"] = Client_RunDelegateTester;
 
-	func_map_client["kickDevice"] = Client_KickDevice;
     func_map_client["kickDeviceWithToken"] = Client_KickDeviceWithToken;
-	func_map_client["kickAllDevices"] = Client_KickDevices;
     func_map_client["kickAllDevicesWithToken"] = Client_KickDevicesWithToken;
-	func_map_client["getLoggedInDevicesFromServer"] = Client_GetLoggedInDevicesFromServer;
     func_map_client["getLoggedInDevicesFromServerWithToken"] = Client_GetLoggedInDevicesFromServerWithToken;
 
     func_map_client["logDebug"] = Client_LogDebug;
@@ -69,36 +61,25 @@ void InitManagerMap()
 	manager_map["EMClient"] = func_map_client;
 
 	func_map_chat_manager["deleteConversation"] = ChatManager_RemoveConversation;
+	func_map_chat_manager["deleteConversations"] = ChatManager_DeleteConversations;
 	func_map_chat_manager["downloadAttachment"] = ChatManager_DownloadMessageAttachments;
 	func_map_chat_manager["downloadThumbnail"] = ChatManager_DownloadMessageThumbnail;
-	func_map_chat_manager["fetchHistoryMessages"] = ChatManager_FetchHistoryMessages;
     func_map_chat_manager["fetchHistoryMessagesBy"] = ChatManager_FetchHistoryMessagesBy;
 	func_map_chat_manager["getConversation"] = ChatManager_ConversationWithType;
 	func_map_chat_manager["getThreadConversation"] = ChatManager_ConversationWithType;
-	func_map_chat_manager["getConversationsFromServer"] = ChatManager_GetConversationsFromServer;
-    func_map_chat_manager["getConversationsFromServerWithCursor"] = ChatManager_GetConversationsFromServerWithCursor;
-    func_map_chat_manager["getConversationsFromServerWithCursorAndMark"] = ChatManager_GetConversationsFromServerWithCursorAndMark;
-    func_map_chat_manager["getConversationsFromServerWithPage"] = ChatManager_GetConversationsFromServerWithPage;
 	func_map_chat_manager["getUnreadMessageCount"] = ChatManager_GetUnreadMessageCount;
 	func_map_chat_manager["importMessages"] = ChatManager_InsertMessages;
-	func_map_chat_manager["loadAllConversations"] = ChatManager_LoadAllConversationsFromDB;
 	func_map_chat_manager["getMessage"] = ChatManager_GetMessage;
-	func_map_chat_manager["markAllChatMsgAsRead"] = ChatManager_MarkAllConversationsAsRead;
 	func_map_chat_manager["recallMessage"] = ChatManager_RecallMessage;
 	func_map_chat_manager["resendMessage"] = ChatManager_ResendMessage;
-	func_map_chat_manager["searchChatMsgFromDB"] = ChatManager_LoadMoreMessages;
     func_map_chat_manager["searchChatMsgFromDBWithScope"] = ChatManager_LoadMoreMessagesWithScope;
-	func_map_chat_manager["ackConversationRead"] = ChatManager_SendReadAckForConversation;
 	func_map_chat_manager["sendMessage"] = ChatManager_SendMessage;
-	func_map_chat_manager["ackMessageRead"] = ChatManager_SendReadAckForMessage;
-	func_map_chat_manager["ackGroupMessageRead"] = ChatManager_SendReadAckForGroupMessage;
 	func_map_chat_manager["updateChatMessage"] = ChatManager_UpdateMessage;
 	func_map_chat_manager["deleteMessagesBeforeTimestamp"] = ChatManager_RemoveMessagesBeforeTimestamp;
 	func_map_chat_manager["deleteRemoteConversation"] = ChatManager_DeleteConversationFromServer;
 	func_map_chat_manager["fetchSupportLanguages"] = ChatManager_FetchSupportLanguages;
 	func_map_chat_manager["translateMessage"] = ChatManager_TranslateMessage;
-	func_map_chat_manager["asyncFetchGroupAcks"] = ChatManager_FetchGroupReadAcks;
-	func_map_chat_manager["reportMessage"] = ChatManager_ReportMessage;
+	func_map_chat_manager["fetchGroupMessageReadReceipts"] = ChatManager_FetchGroupReadAcks;
 	func_map_chat_manager["addReaction"] = ChatManager_AddReaction;
 	func_map_chat_manager["removeReaction"] = ChatManager_RemoveReaction;
 	func_map_chat_manager["fetchReactionList"] = ChatManager_GetReactionList;
@@ -117,13 +98,30 @@ void InitManagerMap()
     func_map_chat_manager["pinMessage"] = ChatManager_PinMessage;
     func_map_chat_manager["getPinnedMessagesFromServer"] = ChatManager_GetPinnedMessagesFromServer;
     func_map_chat_manager["loadMessages"] = ChatManager_LoadMessages;
+    func_map_chat_manager["sendMessageReadReceipts"] = ChatManager_SendMessageReadReceipts;
+    func_map_chat_manager["clearConversationUnreadMessageCount"] = ChatManager_ClearConversationUnreadMessageCount;
+    func_map_chat_manager["clearAllConversationUnreadMessageCount"] = ChatManager_ClearAllConversationUnreadMessageCount;
+    func_map_chat_manager["getGroupMessageReadReceipts"] = ChatManager_GetGroupMessageReadReceipts;
+    func_map_chat_manager["downloadMessageAttachment"] = ChatManager_DownloadMessageAttachment;
+    func_map_chat_manager["getConversationsFromDB"] = ChatManager_GetConversationsFromDB;
+    func_map_chat_manager["voiceMessageToText"] = ChatManager_VoiceMessageToText;
+    func_map_chat_manager["voiceFileToText"] = ChatManager_VoiceFileToText;
+    func_map_chat_manager["searchServerMessages"] = ChatManager_SearchServerMessages;
+    func_map_chat_manager["cleanConversationsMemoryCache"] = ChatManager_CleanConversationsMemoryCache;
+    func_map_chat_manager["addReactionV2"] = ChatManager_AddReactionV2;
+    func_map_chat_manager["updateReactionV2"] = ChatManager_UpdateReactionV2;
+    func_map_chat_manager["removeReactionV2"] = ChatManager_RemoveReactionV2;
+    func_map_chat_manager["fetchReactionListV2"] = ChatManager_FetchReactionListV2;
+    func_map_chat_manager["fetchReactionLatestUsersV2"] = ChatManager_FetchReactionLatestUsersV2;
+    func_map_chat_manager["fetchReactionDetailV2"] = ChatManager_FetchReactionDetailV2;
+    func_map_chat_manager["getLocalReactionSummaryV2"] = ChatManager_GetLocalReactionSummaryV2;
+    func_map_chat_manager["getLocalOwnReactionsV2"] = ChatManager_GetLocalOwnReactionsV2;
+    func_map_chat_manager["getOwnReactionStateV2"] = ChatManager_GetOwnReactionStateV2;
 
 	manager_map["EMChatManager"] = func_map_chat_manager;
 
 	//message manager
-	func_map_message_manager["groupAckCount"] = ChatManager_GetGroupAckCount;
 	func_map_message_manager["getHasDeliverAck"] = ChatManager_GetHasDeliverAck;
-	func_map_message_manager["getHasReadAck"] = ChatManager_GetHasReadAck;
 	func_map_message_manager["getReactionList"] = ChatManager_GetReactionListForMsg;
 	func_map_message_manager["chatThread"] = ChatManager_GetChatThreadForMsg;
     func_map_message_manager["pinnedInfo"] = ChatManager_GetPinnedInfo;
@@ -160,9 +158,6 @@ void InitManagerMap()
 	func_map_group_manager["getGroupWhiteListFromServer"] = GroupManager_FetchGroupWhiteList;
 	func_map_group_manager["getGroupWithId"] = GroupManager_GetGroupWithId;
 	func_map_group_manager["getJoinedGroups"] = GroupManager_LoadAllMyGroupsFromDB;
-	func_map_group_manager["getJoinedGroupsFromServer"] = GroupManager_FetchAllMyGroupsWithPage;
-    func_map_group_manager["getJoinedGroupsFromServerSimple"] = GroupManager_FetchAllMyGroupsWithPageSimple;
-	func_map_group_manager["getPublicGroupsFromServer"] = GroupManager_FetchPublicGroupsWithCursor;
 	func_map_group_manager["joinPublicGroup"] = GroupManager_JoinPublicGroup;
 	func_map_group_manager["leaveGroup"] = GroupManager_LeaveGroup;
 	func_map_group_manager["muteAllMembers"] = GroupManager_MuteAllGroupMembers;
@@ -182,6 +177,10 @@ void InitManagerMap()
     func_map_group_manager["setMemberAttributes"] = GroupManager_SetMemberAttributes;
     func_map_group_manager["fetchMyGroupsCount"] = GroupManager_FetchMyGroupsCount;
     func_map_group_manager["cleanAllGroupsFromDB"] = GroupManager_CleanAllGroupsFromDB;
+    func_map_group_manager["updateGroupOptions"] = GroupManager_UpdateGroupOptions;
+    func_map_group_manager["updateSelfNameCard"] = GroupManager_UpdateSelfNameCard;
+    func_map_group_manager["fetchNameCards"] = GroupManager_FetchNameCards;
+    func_map_group_manager["getGroupMemberNameCardFromCache"] = GroupManager_GetGroupMemberNameCardFromCache;
 
 	manager_map["EMGroupManager"] = func_map_group_manager;
 
@@ -192,15 +191,12 @@ void InitManagerMap()
 	func_map_room_manager["changeChatRoomOwner"] = RoomManager_TransferChatroomOwner;
 	func_map_room_manager["changeChatRoomDescription"] = RoomManager_ChangeChatroomDescription;
 	func_map_room_manager["changeChatRoomSubject"] = RoomManager_ChangeRoomSubject;
-	func_map_room_manager["createChatRoom"] = RoomManager_CreateRoom;
-	func_map_room_manager["destroyChatRoom"] = RoomManager_DestroyChatroom;
 	func_map_room_manager["fetchPublicChatRoomsFromServer"] = RoomManager_FetchChatroomsWithPage;
 	func_map_room_manager["fetchChatRoomAnnouncement"] = RoomManager_FetchChatroomAnnouncement;
 	func_map_room_manager["fetchChatRoomBlockList"] = RoomManager_FetchChatroomBans;
 	func_map_room_manager["fetchChatRoomInfoFromServer"] = RoomManager_FetchChatroomSpecification;
 	func_map_room_manager["fetchChatRoomMembers"] = RoomManager_FetchChatroomMembers;
 	func_map_room_manager["fetchChatRoomMuteList"] = RoomManager_FetchChatroomMutes;
-	func_map_room_manager["joinChatRoom"] = RoomManager_JoinChatroom;
     func_map_room_manager["joinChatRoomExt"] = RoomManager_JoinChatroomExt;
 	func_map_room_manager["leaveChatRoom"] = RoomManager_LeaveChatroom;
 	func_map_room_manager["muteChatRoomMembers"] = RoomManager_MuteChatroomMembers;
@@ -221,7 +217,7 @@ void InitManagerMap()
 	func_map_room_manager["setChatRoomAttributes"] = RoomManager_SetChatRoomAttributes;
 	func_map_room_manager["removeChatRoomAttributes"] = RoomManager_RemoveChatRoomAttributes;
 
-    func_map_room_manager["getAllChatRooms"] = RoomManager_GetAllChatRooms;
+    func_map_room_manager["updateSelfNameCard"] = RoomManager_UpdateSelfNameCard;
 
 	manager_map["EMRoomManager"] = func_map_room_manager;
 
@@ -231,7 +227,6 @@ void InitManagerMap()
 	func_map_contact_manager["declineInvitation"] = ContactManager_DeclineInvitation;
 	func_map_contact_manager["deleteContact"] = ContactManager_DeleteContact;
 	func_map_contact_manager["getAllContactsFromDB"] = ContactManager_GetContactsFromDB;
-	func_map_contact_manager["getAllContactsFromServer"] = ContactManager_GetContactsFromServer;
 	func_map_contact_manager["getBlockListFromServer"] = ContactManager_GetBlackListFromServer;
 	func_map_contact_manager["getSelfIdsOnOtherPlatform"] = ContactManager_GetSelfIdsOnOtherPlatform;
 	func_map_contact_manager["removeUserFromBlockList"] = ContactManager_RemoveFromBlackList;
@@ -239,8 +234,6 @@ void InitManagerMap()
     func_map_contact_manager["setContactRemark"] = ContactManager_SetContactRemark;
     func_map_contact_manager["fetchContactFromLocal"] = ContactManager_FetchContactFromLocal;
     func_map_contact_manager["fetchAllContactsFromLocal"] = ContactManager_FetchAllContactsFromLocal;
-    func_map_contact_manager["fetchAllContactsFromServer"] = ContactManager_FetchAllContactsFromServer;
-    func_map_contact_manager["fetchAllContactsFromServerByPage"] = ContactManager_FetchAllContactsFromServerByPage;
 	manager_map["EMContactManager"] = func_map_contact_manager;
 
 
@@ -258,10 +251,7 @@ void InitManagerMap()
 	func_map_conversation_manager["loadMsgWithMsgType"] = ConversationManager_LoadMessagesWithMsgType;
     func_map_conversation_manager["loadMsgWithMsgTypeList"] = ConversationManager_LoadMessagesWithMsgTypeList;
 	func_map_conversation_manager["loadMsgWithTime"] = ConversationManager_LoadMessagesWithTime;
-    func_map_conversation_manager["loadMsgWithScope"] = ConversationManager_LoadMessagesWithScope;
     func_map_conversation_manager["loadMsgWithScopeAndFromIds"] = ConversationManager_LoadMessagesWithScopeAndFromIds;
-	func_map_conversation_manager["markAllMessagesAsRead"] = ConversationManager_MarkAllMessagesAsRead;
-	func_map_conversation_manager["markMessageAsRead"] = ConversationManager_MarkMessageAsRead;
 	func_map_conversation_manager["syncConversationExt"] = ConversationManager_SetExtField;
 	func_map_conversation_manager["getConversationUnreadMsgCount"] = ConversationManager_UnreadMessagesCount;
 	func_map_conversation_manager["messageCount"] = ConversationManager_MessagesCount;
@@ -269,6 +259,7 @@ void InitManagerMap()
 	func_map_conversation_manager["updateConversationMessage"] = ConversationManager_UpdateMessage;
     func_map_conversation_manager["pinnedMessages"] = ConversationManager_PinnedMessages;
     func_map_conversation_manager["marks"] = ConversationManager_Marks;
+    func_map_conversation_manager["getReadTimestamp"] = ConversationManager_GetReadTimestamp;
 	manager_map["EMConversationManager"] = func_map_conversation_manager;
 
 
@@ -294,6 +285,10 @@ void InitManagerMap()
 
 	func_map_userinfo_manager["fetchUserInfoById"] = UserInfoManager_FetchUserInfoByUserId;
 	func_map_userinfo_manager["updateOwnUserInfo"] = UserInfoManager_UpdateOwnInfo;
+	func_map_userinfo_manager["subscribeUserInfo"] = UserInfoManager_SubscribeUserInfo;
+	func_map_userinfo_manager["unsubscribeUserInfo"] = UserInfoManager_UnsubscribeUserInfo;
+	func_map_userinfo_manager["fetchSubscribedUsers"] = UserInfoManager_FetchSubscribedUsers;
+	func_map_userinfo_manager["getUserInfoFromLocal"] = UserInfoManager_GetUserInfoFromLocal;
 	manager_map["EMUserInfoManager"] = func_map_userinfo_manager;
 
 	//func_map_push_manager["getImPushConfig"] = PushManager_NotImplement;

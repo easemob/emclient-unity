@@ -6,6 +6,10 @@
 #include "emgroupmanager_listener.h"
 #include "emchatroommanager_listener.h"
 #include "emcontactlistener.h"
+#include "empresencemanager_listener.h"
+#include "emreactionmanager_listener.h"
+#include "emuserinfomanager_listener.h"
+#include "emreactionv2manager_listener.h"
 #include "emerror.h"
 
 #include "sdk_wrapper_internal.h"
@@ -83,7 +87,7 @@ namespace sdk_wrapper {
             if (EMError::TOKEN_EXPIRED == error->mErrorCode) {
                 CallBack(STRING_CLIENT_LISTENER.c_str(), STRING_onTokenExpired.c_str(), to_string(error->mErrorCode).c_str());
             }
-            else if (EMError::TOKEN_WILL_EXPIRE == error->mErrorCode) {
+            else if (kTokenWillExpireCode == error->mErrorCode) {
                 CallBack(STRING_CLIENT_LISTENER.c_str(), STRING_onTokenWillExpire.c_str(), to_string(error->mErrorCode).c_str());
             }
         }
@@ -104,6 +108,44 @@ namespace sdk_wrapper {
             string json = "";
             CallBack(STRING_CLIENT_LISTENER.c_str(), STRING_onOfflineMessageSyncFinish.c_str(), json.c_str());
         }
+
+        void onSyncDataStart(int type) override
+        {
+            JSON_STARTOBJ
+            writer.Key("type");
+            writer.Int(type);
+            JSON_ENDOBJ
+            string json = s.GetString();
+            CallBack(STRING_CLIENT_LISTENER.c_str(), STRING_onSyncDataStart.c_str(), json.c_str());
+        }
+
+        void onSyncDataFinished(EMErrorPtr error, int type) override
+        {
+            JSON_STARTOBJ
+            writer.Key("type");
+            writer.Int(type);
+            writer.Key("code");
+            writer.Int(error ? error->mErrorCode : EMError::EM_NO_ERROR);
+            writer.Key("desc");
+            writer.String(error ? error->mDescription.c_str() : "");
+            JSON_ENDOBJ
+            string json = s.GetString();
+            CallBack(STRING_CLIENT_LISTENER.c_str(), STRING_onSyncDataFinished.c_str(), json.c_str());
+        }
+
+        void onDatabaseOpened(EMErrorPtr error, const std::string& username) override
+        {
+            JSON_STARTOBJ
+            writer.Key("username");
+            writer.String(username.c_str());
+            writer.Key("code");
+            writer.Int(error ? error->mErrorCode : EMError::EM_NO_ERROR);
+            writer.Key("desc");
+            writer.String(error ? error->mDescription.c_str() : "");
+            JSON_ENDOBJ
+            string json = s.GetString();
+            CallBack(STRING_CLIENT_LISTENER.c_str(), STRING_onDatabaseOpened.c_str(), json.c_str());
+        }
     };
 
     class ChatManagerListener : public EMChatManagerListener
@@ -121,10 +163,33 @@ namespace sdk_wrapper {
                 CallBack(STRING_CHATMANAGER_LISTENER.c_str(), STRING_onCmdMessagesReceived.c_str(), json.c_str());
         }
 
-        void onReceiveHasReadAcks(const EMMessageList& messages) override {
+        void onReceiveStreamMessages(const EMMessageList& messages) override {
             string json = Message::ToJson(messages);
             if (json.size() > 0)
-                CallBack(STRING_CHATMANAGER_LISTENER.c_str(), STRING_onMessagesRead.c_str(), json.c_str());
+                CallBack(STRING_CHATMANAGER_LISTENER.c_str(), STRING_onStreamMessagesReceived.c_str(), json.c_str());
+        }
+
+        void onMessageReceipts(const EMMessageList& messages) override {
+            StringBuffer s;
+            Writer<StringBuffer> writer(s);
+            writer.StartArray();
+            for (const auto& msg : messages) {
+                if (!msg) continue;
+                writer.StartObject();
+                writer.Key("msgId");
+                writer.String(msg->msgId().c_str());
+                writer.Key("convId");
+                writer.String(msg->conversationId().c_str());
+                writer.Key("isPeerReceipt");
+                writer.Bool(msg->isPeerRead());
+                writer.Key("readCount");
+                writer.Int(msg->readReceiptCount());
+                writer.EndObject();
+            }
+            writer.EndArray();
+            string json = s.GetString();
+            if (json.size() > 0)
+                CallBack(STRING_CHATMANAGER_LISTENER.c_str(), STRING_onMessageReadReceipts.c_str(), json.c_str());
         }
 
         void onReceiveHasDeliveredAcks(const EMMessageList& messages) override {
@@ -156,37 +221,10 @@ namespace sdk_wrapper {
             }
         }
 
-        void onUpdateGroupAcks() override {
-            CallBack(STRING_CHATMANAGER_LISTENER.c_str(), STRING_onReadAckForGroupMessageUpdated.c_str(), "");
-        }
-
-        void onReceiveReadAcksForGroupMessage(const EMGroupReadAckList& acks) override {
-            string json = GroupReadAck::ToJson(acks);
-            if (json.size() > 0)
-                CallBack(STRING_CHATMANAGER_LISTENER.c_str(), STRING_onGroupMessageRead.c_str(), json.c_str());
-
-        }
-
         void onUpdateConversationList(const EMConversationList& conversations) override {
             string json = Conversation::ToJson(conversations);
             if (json.size() > 0)
                 CallBack(STRING_CHATMANAGER_LISTENER.c_str(), STRING_onConversationsUpdate.c_str(), json.c_str());
-        }
-
-        void onReceiveReadAckForConversation(const string& fromUsername, const string& toUsername) override {
-
-            JSON_STARTOBJ
-            writer.Key("from");
-            writer.String(fromUsername.c_str());
-
-            writer.Key("to");
-            writer.String(toUsername.c_str());
-            JSON_ENDOBJ
-
-            string json = s.GetString();
-
-            if (json.size() > 0)
-                CallBack(STRING_CHATMANAGER_LISTENER.c_str(), STRING_onConversationRead.c_str(), json.c_str());
         }
 
         void onMessageContentChanged(const EMMessagePtr message, const std::string operatorId, uint64_t operationTime) override {
@@ -665,38 +703,6 @@ namespace sdk_wrapper {
                 CallBack(STRING_GROUPMANAGER_LISTENER.c_str(), STRING_onOwnerChangedFromGroup.c_str(), json.c_str());
         }
 
-        void onMemberJoinedGroup(const EMGroupPtr group, const string& member) override {
-            JSON_STARTOBJ
-            writer.Key("groupId");
-            writer.String(group->groupId().c_str());
-
-            writer.Key("userId");
-            writer.String(member.c_str());
-
-            JSON_ENDOBJ
-
-            string json = s.GetString();
-
-            if (json.size() > 0)
-                CallBack(STRING_GROUPMANAGER_LISTENER.c_str(), STRING_onMemberJoinedFromGroup.c_str(), json.c_str());
-        }
-
-        void onMemberLeftGroup(const EMGroupPtr group, const string& member) override {
-            JSON_STARTOBJ
-            writer.Key("groupId");
-            writer.String(group->groupId().c_str());
-
-            writer.Key("userId");
-            writer.String(member.c_str());
-
-            JSON_ENDOBJ
-
-            string json = s.GetString();
-
-            if (json.size() > 0)
-                CallBack(STRING_GROUPMANAGER_LISTENER.c_str(), STRING_onMemberExitedFromGroup.c_str(), json.c_str());
-        }
-
         void onMembersJoinedGroup(const EMGroupPtr group, const std::vector<std::string>& members) override {
             JSON_STARTOBJ
             writer.Key("groupId");
@@ -842,6 +848,26 @@ namespace sdk_wrapper {
             if (json.size() > 0)
                 CallBack(STRING_GROUPMANAGER_LISTENER.c_str(), STRING_onUpdateMemberAttributesFromGroup.c_str(), json.c_str());
         }
+
+        void onUserGroupNamecardUpdated(const std::string& groupId, const std::string& userId, const std::string& groupNamecard) override
+        {
+            JSON_STARTOBJ
+
+            writer.Key("groupId");
+            writer.String(groupId.c_str());
+
+            writer.Key("userId");
+            writer.String(userId.c_str());
+
+            writer.Key("namecard");
+            writer.String(groupNamecard.c_str());
+
+            JSON_ENDOBJ
+
+            string json = s.GetString();
+            if (json.size() > 0)
+                CallBack(STRING_GROUPMANAGER_LISTENER.c_str(), STRING_onUserGroupNamecardUpdated.c_str(), json.c_str());
+        }
     };
 
     class RoomManagerListener : public EMChatroomManagerListener
@@ -927,25 +953,6 @@ namespace sdk_wrapper {
 
             if (json.size() > 0)
                 CallBack(STRING_ROOMMANAGER_LISTENER.c_str(), STRING_onMemberExitedFromRoom.c_str(), json.c_str());
-        }
-
-        void onAddMutesFromChatroom(const EMChatroomPtr chatroom, const std::vector<std::string>& mutes, int64_t muteExpire) override {
-            JSON_STARTOBJ
-            writer.Key("roomId");
-            writer.String(chatroom->chatroomId().c_str());
-
-            writer.Key("userIds");
-            MyJson::ToJsonObject(writer, mutes);
-
-            writer.Key("expireTime");
-            writer.Int64(muteExpire);
-
-            JSON_ENDOBJ
-
-            string json = s.GetString();
-
-            if (json.size() > 0)
-                CallBack(STRING_ROOMMANAGER_LISTENER.c_str(), STRING_onMuteListAddedFromRoom.c_str(), json.c_str());
         }
 
         void onAddMutesFromChatroom(const EMChatroomPtr chatroom, const std::map<std::string, int64_t>& mutes) override {
@@ -1226,6 +1233,13 @@ namespace sdk_wrapper {
             if (json.size() > 0)
                 CallBack(STRING_CONTACTMANAGER_LISTENER.c_str(), STRING_onFriendRequestDeclined.c_str(), json.c_str());
         }
+
+        void onContactInfoUpdate(const EMContactPtr contact) override {
+            if (!contact) return;
+            string json = Contact::ToJson(contact);
+            if (json.size() > 0)
+                CallBack(STRING_CONTACTMANAGER_LISTENER.c_str(), STRING_onContactInfoUpdate.c_str(), json.c_str());
+        }
     };
 
     class PresenceManagerListener : public EMPresenceManagerListener
@@ -1310,6 +1324,33 @@ namespace sdk_wrapper {
 
             if (json.size() > 0)
                 CallBack(STRING_CHATMANAGER_LISTENER.c_str(), STRING_onMessageReactionDidChange.c_str(), json.c_str());
+        }
+    };
+
+    class ReactionV2ManagerListener : public EMReactionV2ManagerListener
+    {
+    public:
+        void onReactionChangedV2(const std::vector<EMMessageReactionChangeV2Ptr>& changes) override {
+            string json = ReactionV2::ToJson(changes);
+            if (json.size() > 0)
+                CallBack(STRING_CHATMANAGER_LISTENER.c_str(), STRING_onReactionChangedV2.c_str(), json.c_str());
+        }
+    };
+
+    class UserInfoManagerListener : public EMUserInfoManagerListener
+    {
+    public:
+        void onSelfUserInfoUpdate(const EMDatabase::UserInfoCachePtr userInfo) override {
+            if (!userInfo) return;
+            string json = UserInfo::ToJson(*userInfo);
+            if (json.size() > 0)
+                CallBack(STRING_USERINFOMANAGER_LISTENER.c_str(), STRING_onSelfUserInfoUpdate.c_str(), json.c_str());
+        }
+
+        void onUserInfoUpdate(const std::vector<EMDatabase::UserInfoCachePtr>& userInfoList) override {
+            string json = UserInfo::ToJson(userInfoList);
+            if (json.size() > 0)
+                CallBack(STRING_USERINFOMANAGER_LISTENER.c_str(), STRING_onUserInfoUpdate.c_str(), json.c_str());
         }
     };
 

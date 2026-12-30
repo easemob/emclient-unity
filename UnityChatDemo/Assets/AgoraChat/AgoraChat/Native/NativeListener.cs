@@ -33,6 +33,8 @@ namespace AgoraChat
 
         internal event ManagerHandle PresenceManagerEvent;
 
+        internal event ManagerHandle UserInfoManagerEvent;
+
         internal event ManagerHandle ConnectionEvent;
 
         internal event ManagerHandle MultiDeviceEvent;
@@ -101,6 +103,9 @@ namespace AgoraChat
                         case SDKMethod.chatThreadListener:
                             ChatThreadManagerEvent(method, jsonNode);
                             break;
+                        case SDKMethod.userInfoListener:
+                            UserInfoManagerEvent?.Invoke(method, jsonNode);
+                            break;
                         case SDKMethod.callback:
                             callbackManager.CallAction(method, jsonNode);
                             break;
@@ -116,6 +121,9 @@ namespace AgoraChat
         }
 
 #if !_WIN32
+#if !ENABLE_IL2CPP
+        private static readonly NativeListenerEvent s_onRunCallback = OnRunCallback;
+#endif
         [AOT.MonoPInvokeCallback(typeof(NativeListenerEvent))]
         public static void OnRunCallback(string listener, string method, string jsonString)
         {
@@ -140,7 +148,7 @@ namespace AgoraChat
 #if ENABLE_IL2CPP
             CWrapperNative.Init(0, COMPILE_TYPE_IL2CPP, OnRunCallback);
 #else
-            CWrapperNative.Init(0, COMPILE_TYPE_MONO, OnRunCallback);
+            CWrapperNative.Init(0, COMPILE_TYPE_MONO, s_onRunCallback);
 #endif
 #endif
             LogPrinter.Log($"AddNaitveListener end --- {nativeListenerEvent}");

@@ -97,6 +97,29 @@ namespace AgoraChat
         }
 
         /**
+         * \~chinese
+         * 批量删除本地数据库中的多个会话（5.x 新增）。
+         *
+         * @param conversationIds  要删除的会话 ID 列表。
+         * @param isDeleteMessages 是否同时删除对应的本地历史消息，默认 `true`。
+         * @param callback         操作结果回调，详见 {@link CallBack}。
+         *
+         * \~english
+         * Deletes multiple conversations from the local database (5.x).
+         *
+         * @param conversationIds  The list of conversation IDs to delete.
+         * @param isDeleteMessages Whether to also delete local messages in those conversations. Default is `true`.
+         * @param callback         The operation callback. See {@link CallBack}.
+         */
+        public void DeleteConversations(List<string> conversationIds, bool isDeleteMessages = true, CallBack callback = null)
+        {
+            JSONObject jo_param = new JSONObject();
+            jo_param.AddWithoutNull("convIds", JsonObject.JsonArrayFromStringList(conversationIds));
+            jo_param.AddWithoutNull("isDeleteMessages", isDeleteMessages);
+            NativeCall(SDKMethod.deleteConversations, jo_param, callback);
+        }
+
+        /**
 	     * \~chinese
 	     * 下载消息的附件。
 	     * 
@@ -142,63 +165,6 @@ namespace AgoraChat
             JSONObject jo_param = new JSONObject();
             jo_param.AddWithoutNull("msgId", messageId);
             NativeCall(SDKMethod.downloadThumbnail, jo_param, callback);
-        }
-
-        /**
-	     * \~chinese
-	     * 从服务器获取历史消息。
-	     * 
-	     * 分页获取。
-	     *
-	     * 异步方法。
-	     *
-	     * @param conversationId 		会话 ID。
-	     * @param type 					会话类型，详见 {@link ConversationType}。	     
-	     * @param startMessageId 		漫游消息的开始消息 ID。如果为空，SDK 按服务器接收消息时间的倒序获取。
-	     * @param count 				每页期望返回的的消息条数。
-	     * @param direction     		消息获取的方向。
-	     * @param callback              结果回调，返回消息列表。
-	     *
-	     * \~english
-	     * Gets historical messages of the conversation from the server.
-	     * 
-	     * Historical messages of a conversation can also be obtained with pagination.
-	     *
-	     * This is an asynchronous method.
-	     *
-	     * @param conversationId 		The conversation ID.
-	     * @param type 					The conversation type. See {@link ConversationType}.
-	     * @param startMessageId 		The starting message ID for the query. 
-		 *                              If `null` is passed, the SDK gets messages in the reverse chronological order of when the server received the messages.
-	     * @param count 				The number of messages that you expect to get on each page.
-	     * @param direction     		The direction in which the message is fetched. MessageSearchDirection can be set with following:
-         *                   				- `UP`: Gets messages before the timestamp of the specified message ID;
-         *                  				- `DOWN`: Gets messages after the timestamp of the specified message ID.
-	     * @param callback				The result callback. Returns the list of obtained messages. 
-	     */
-        [Obsolete]
-        public void FetchHistoryMessagesFromServer(string conversationId, ConversationType type = ConversationType.Chat, string startMessageId = null, int count = 20, MessageSearchDirection direction = MessageSearchDirection.UP, ValueCallBack<CursorResult<Message>> callback = null)
-        {
-            JSONObject jo_param = new JSONObject();
-            jo_param.AddWithoutNull("convId", conversationId);
-            jo_param.AddWithoutNull("convType", type.ToInt());
-            jo_param.AddWithoutNull("startMsgId", startMessageId ?? "");
-            jo_param.AddWithoutNull("direction", direction == MessageSearchDirection.UP ? 0 : 1);
-            jo_param.AddWithoutNull("count", count);
-
-            Process process = (_, jsonNode) =>
-            {
-                CursorResult<Message> cursor_msg = new CursorResult<Message>(_, (jn) =>
-                {
-                    return ModelHelper.CreateWithJsonObject<Message>(jn);
-                });
-
-                cursor_msg.FromJsonObject(jsonNode.AsObject);
-                return cursor_msg;
-
-            };
-
-            NativeCall<CursorResult<Message>>(SDKMethod.fetchHistoryMessages, jo_param, callback, process);
         }
 
         /**
@@ -327,114 +293,6 @@ namespace AgoraChat
 
         /**
 	     * \~chinese
-	     * 从服务器获取所有会话对象。
-	     * 
-	     * 未找到任何会话对象返回的列表为空。
-	     * 
-	     * @param callback    获取的会话列表，详见 {@link ValueCallBack}。
-	     *
-	     * \~english
-	     * Gets all conversations from the server.
-	     * 
-	     * An empty list will be returned if no conversation is found.
-	     *
-	     * @param callback    The list of obtained conversations. See {@link ValueCallBack}.
-	     */
-        [Obsolete]
-        public void GetConversationsFromServer(ValueCallBack<List<Conversation>> callback = null)
-        {
-            Process process = (_, jsonNode) =>
-            {
-                return List.BaseModelListFromJsonArray<Conversation>(jsonNode);
-            };
-
-            NativeCall<List<Conversation>>(SDKMethod.getConversationsFromServer, null, callback, process);
-        }
-
-        /**
-	     * \~chinese
-	     * 根据指定参数从服务器获取相关会话对象。
-	     *
-	     * @param pinOnly     是否只获取置顶会话：
-         * - `true`：是。只获取置顶会话。SDK 按照会话置顶时间倒序返回。
-         * - `false`：否。
-	     * @param cursor      开始获取数据的游标位置。
-	     * @param limit       每页返回的会话数。取值范围为 [1,50]。
-	     * @param callback    获取的会话列表，详见 {@link ValueCallBack}。
-	     *
-	     * \~english
-	     * Gets the conversations from the server.
-	     *
-	     * @param pingOnly    Whether to return pinned conversations only:
-         * - `true`: Yes. The SDK only returns pinned conversations in the reverse chronological order of their pinning.
-         * - `false`: No.
-         *
-	     * @param cursor      The position from which to start getting data.
-	     * @param limit       The number of conversations that you expect to get on each page. The value range is [1,50].
-	     * @param callback    The list of obtained conversations. See {@link ValueCallBack}.
-	     */
-        public void GetConversationsFromServerWithCursor(bool pinOnly, string cursor = "", int limit = 20, ValueCallBack<CursorResult<Conversation>> callback = null)
-        {
-            JSONObject jo_param = new JSONObject();
-            jo_param.AddWithoutNull("pinOnly", pinOnly);
-            jo_param.AddWithoutNull("cursor", cursor);
-            jo_param.AddWithoutNull("limit", limit);
-
-            Process process = (_, jsonNode) =>
-            {
-                CursorResult<Conversation> cursor_conversation = new CursorResult<Conversation>(_, (jn) =>
-                {
-                    return ModelHelper.CreateWithJsonObject<Conversation>(jn);
-                });
-
-                cursor_conversation.FromJsonObject(jsonNode.AsObject);
-                return cursor_conversation;
-            };
-
-            NativeCall<CursorResult<Conversation>>(SDKMethod.getConversationsFromServerWithCursor, jo_param, callback, process);
-        }
-
-        /**
-         * \~chinese
-         * 根据标记等参数从服务器获取相关会话对象。
-         *
-         * @param mark：      会话标记。
-         * @param cursor      开始获取数据的游标位置。
-         * @param limit       每页返回的会话数。取值范围为 [1,50]。
-         * @param callback    获取的会话列表，详见 {@link ValueCallBack}。
-         *
-         * \~english
-         * Gets the conversations from the server based on the conversation mark.
-         * 
-         * @param mark        The mark value used for searching.
-         * @param cursor      The position from which to start getting data.
-         * @param limit       The number of conversations that you expect to get on each page. The value range is [1,50].
-         * @param callback    The list of obtained conversations. See {@link ValueCallBack}.
-         */
-        public void GetConversationsFromServerWithCursor(MarkType mark, string cursor = "", int limit = 20, ValueCallBack<CursorResult<Conversation>> callback = null)
-        {
-            JSONObject jo_param = new JSONObject();
-            jo_param.AddWithoutNull("needMark", true);
-            jo_param.AddWithoutNull("mark", (int)mark);
-            jo_param.AddWithoutNull("cursor", cursor);
-            jo_param.AddWithoutNull("limit", limit);
-
-            Process process = (_, jsonNode) =>
-            {
-                CursorResult<Conversation> cursor_conversation = new CursorResult<Conversation>(_, (jn) =>
-                {
-                    return ModelHelper.CreateWithJsonObject<Conversation>(jn);
-                });
-
-                cursor_conversation.FromJsonObject(jsonNode.AsObject);
-                return cursor_conversation;
-            };
-
-            NativeCall<CursorResult<Conversation>>(SDKMethod.getConversationsFromServerWithCursorAndMark, jo_param, callback, process);
-        }
-
-        /**
-	     * \~chinese
 	     * 获取未读消息数。
 		 * 
 	     * @return		未读消息数。
@@ -514,33 +372,6 @@ namespace AgoraChat
 
         /**
 	     * \~chinese
-	     * 将本地数据库中的所有会话加载到内存。
-		 * 
-	     * 一般情况下，该方法在成功登录后调用，以提升会话列表的加载速度。
-	     * 
-	     * @return            加载的会话列表。
-	     *
-	     * \~english
-	     * Loads all conversations from the local database into the memory.
-		 * 
-	     * To accelerate the loading, call this method immediately after the user is logged in.
-	     * 
-	     * @return            The list of loaded conversations.
-	     */
-        public List<Conversation> LoadAllConversations()
-        {
-            JSONObject jo_param = new JSONObject();
-            jo_param.AddWithoutNull("isSort", true);
-
-            JSONNode jn = NativeGet(SDKMethod.loadAllConversations, jo_param).GetReturnJsonNode();
-
-            if (null == jn) return new List<Conversation>();
-
-            return List.BaseModelListFromJsonArray<Conversation>(jn);
-        }
-
-        /**
-	     * \~chinese
 	     *  将本地数据库中的指定消息加载到内存。
 	     * 
 	     * @param messageId		需加载的消息的 ID。
@@ -560,30 +391,6 @@ namespace AgoraChat
 
             if (null == jn) return null;
             return new Message(jn.AsObject);
-        }
-
-        /**
-		 * \~chinese
-		 * 将本地所有会话设置为已读。
-		 * 
-		 *  @return		所有会话是否成功设置为已读。
-		 *              - `true`：是；
-		 *              - `false`：否。
-		 *
-		 * \~english
-		 * Marks all local conversations as read.
-		 * 
-		 *  @return	 Whether all local conversations are marked as read. 
-		 *           - `true`: Yes. 
-		 *           - `false`: No.
-		 */
-        public bool MarkAllConversationsAsRead()
-        {
-            string json = NativeGet(SDKMethod.markAllChatMsgAsRead);
-            if (null == json || json.Length == 0) return false;
-
-            JSONNode jn = JSON.Parse(json);
-            return jn["ret"].AsBool;
         }
 
         /**
@@ -613,88 +420,6 @@ namespace AgoraChat
             jo_param.AddWithoutNull("ext", ext);
 
             NativeCall(SDKMethod.recallMessage, jo_param, callback);
-        }
-
-        /**
-		 * \~chinese
-		 * 重新发送指定消息。[作废]
-		 *
-		 * 异步方法。
-		 *
-		 * @param messageId 重发消息的 ID。
-		 * @param callback  重发结果回调，详见 {@link CallBack}。
-		 * @return			重发的消息对象。
-		 *
-		 *
-		 * \~english
-		 * Resends the message.[Deprecated]
-		 *
-		 * This is an asynchronous method.
-		 *
-		 * @param message	The ID of the message to be resent.
-		 * @param callback  The resending status callback. See {@link CallBack}.
-		 * @return			The message that is resent.
-		 */
-        [Obsolete("ResendMessage is deprecated", false)]
-        public Message ResendMessage(string messageId, CallBack callback = null)
-        {
-            /*
-            JSONObject jo_param = new JSONObject();
-            jo_param.AddWithoutNull("msgId", messageId);
-
-            JSONNode jn = NativeGet(SDKMethod.resendMessage, jo_param, callback).GetReturnJsonNode();
-
-            if (null == jn) return null;
-
-            return new Message(jn);
-            */
-            return null;
-        }
-
-        /**
-		 * \~chinese
-		 * 查询指定数量的本地消息。
-		 * 
-		 * **注意**
-		 * 
-		 * 若查询消息数量较大，需考虑内存消耗，每次最多可查询 200 条消息。
-		 *
-		 * @param keywords   查找关键字，字符串类型。
-		 * @param timestamp  查询的起始时间戳，单位为毫秒。
-		 * @param maxCount   查询的最大消息数。
-		 * @param from       消息发送方的用户 ID。若不设置该参数，SDK 搜索消息时会忽略该参数。
-		 * @param direction	 查询方向，详见 {@link MessageSearchDirection}。
-		 * @param callback   成功返回合并消息中的消息列表，失败返回错误原因，详见 {@link ValueCallBack}。
-		 *
-		 * \~english
-		 * Retrieves local messages of a certain quantity.
-		 * 
-		 * **Note**
-		 * If you want to query a great number of messages, pay attention to the memory consumption. A maximum number of 200 messages can be retrieved each time.
-		 *
-		 * @param keywords   The keyword for query. The data format is String.
-		 * @param timestamp  The starting Unix timestamp for query, which is in milliseconds. After this parameter is set, the SDK retrieves messages, starting from the specified one, according to the message search direction.
-		 *                   If you set this parameter as a negative value, the SDK retrieves messages, starting from the current time, in the descending order of the the Unix timestamp included in them.
-		 * @param maxCount   The maximum number of messages to retrieve.
-		 * @param from       The user ID of the message sender. If you do not set this parameter, the SDK ignores this parameter when retrieving messages.
-		 * @param direction	 The query direction. See {@link MessageSearchDirection}.
-		 * @param callback   If success, a list of original messages included in the combined message are returned; otherwise, an error is returned. See {@link ValueCallBack}.
-		 */
-        public void SearchMsgFromDB(string keywords, long timestamp = 0, int maxCount = 20, string from = null, MessageSearchDirection direction = MessageSearchDirection.UP, ValueCallBack<List<Message>> callback = null)
-        {
-            JSONObject jo_param = new JSONObject();
-            jo_param.AddWithoutNull("keywords", keywords);
-            jo_param.AddWithoutNull("from", from ?? "");
-            jo_param.AddWithoutNull("count", maxCount);
-            jo_param.AddWithoutNull("timestamp", timestamp);
-            jo_param.AddWithoutNull("direction", direction.ToInt());
-
-            Process process = (_, jsonNode) =>
-            {
-                return List.BaseModelListFromJsonArray<Message>(jsonNode);
-            };
-
-            NativeCall<List<Message>>(SDKMethod.searchChatMsgFromDB, jo_param, callback, process);
         }
 
         /**
@@ -747,33 +472,6 @@ namespace AgoraChat
 
         /**
 		 * \~chinese
-		 * 发送会话的已读回执。
-		 * 
-		 * 该方法通知服务器将此会话未读数设置为 `0`，消息发送方（包含多端多设备）将会收到 {@link IChatManagerDelegate#OnConversationRead(string from, string to)} 回调。
-		 * 
-		 * @param conversationId	会话 ID。
-		 * @param callback			发送回执的结果回调，详见 {@link CallBack}。
-		 *
-		 * \~english
-		 * Sends the conversation read receipt to the server.
-         *
-		 * After this method is called, the sever will set the message status from unread to read. 
-         *
-		 * The SDK triggers the {@link IChatManagerDelegate#OnConversationRead(string from, string to)} callback on the message sender's client, notifying that the messages are read. This also applies to multi-device scenarios.
-		 *
-		 * @param conversationId	The conversation ID.
-		 * @param callback			The result callback. See {@link CallBack}.
-		 */
-        public void SendConversationReadAck(string conversationId, CallBack callback = null)
-        {
-            JSONObject jo_param = new JSONObject();
-            jo_param.AddWithoutNull("convId", conversationId);
-
-            NativeCall(SDKMethod.ackConversationRead, jo_param, callback);
-        }
-
-        /**
-		 * \~chinese
 		 * 发送消息。
 		 *
 		 * 异步方法。
@@ -815,67 +513,6 @@ namespace AgoraChat
             {
                 UpdatedMsg(callback.callbackId, jn["ret"]);
             }
-        }
-
-        /**
-		 * \~chinese
-		 * 发送单聊消息已读回执。
-		 * 
-		 * 该方法会通知服务器将此消息置为已读，消息发送方（包含多端多设备）将会收到 {@link IChatManagerDelegate#OnMessagesRead(List<Message>)} 回调。
-		 * 
-		 * @param messageId		消息 ID。
-		 * @param callback		发送回执的结果回调，详见 {@link CallBack}。
-		 *
-		 * \~english
-		 * Sends the read receipt of a one-to-one message to the server.
-		 * 
-		 * After this method is called, the sever will set the message status from unread to read. 
-		 *
-		 * The SDK triggers the {@link IChatManagerDelegate#OnMessagesRead(List<Message>)} callback on the message sender's client, notifying that the messages are read. This also applies to multi-device scenarios.
-		 *
-		 * @param messageId		The message ID.
-		 * @param callback		The result callback. See {@link CallBack}.
-		 */
-        public void SendMessageReadAck(string messageId, CallBack callback = null)
-        {
-            JSONObject jo_param = new JSONObject();
-            jo_param.AddWithoutNull("msgId", messageId);
-            NativeCall(SDKMethod.ackMessageRead, jo_param, callback);
-        }
-
-        /**
-        * \~chinese
-        * 发送群消息已读回执。
-        *
-        * 调用该方法的前提条件是设置了 {@link Options#RequireAck(boolean)} 和 {@link Message#IsNeedGroupAck(boolean)}。
-        *
-        * 发送单聊消息已读回执，详见 {@link #SendMessageReadAck(String)}。
-        *
-        * 会话已读回执，详见 {@link #SendConversationReadAck(String)}。
-        *
-        * @param messageId     消息 ID。
-        * @param ackContent    回执信息。`ackContent` 属性是用户自己定义的关键字，接收后，解析出自定义的字符串，可以自行处理。
-        * @param callback	   发送回执的结果回调，详见 {@link CallBack}。
-        *
-        * \~english
-        * Sends a read receipt for a group message to the server.
-        *
-        * You can only call the method after setting {@link Options#RequireAck(boolean)} and {@link Message#IsNeedGroupAck(boolean)}.
-        *
-        * To send the read recipient for a one-to-one chat message to the server, call {@link #SendMessageReadAck(String)}.
-        *
-        * To send the conversation read receipt to the server, call {@link #SendConversationReadAck(String)}.
-        *
-        * @param messageId     The message ID.
-        * @param ackContent    The content of the read receipt. The content is a self-defined string that can be used for specifying custom action/command.
-        * @param callback	   The result callback. See{@ link CallBack}.
-    */
-        public void SendReadAckForGroupMessage(string messageId, string ackContent, CallBack callback = null)
-        {
-            JSONObject jo_param = new JSONObject();
-            jo_param.AddWithoutNull("msgId", messageId);
-            jo_param.AddWithoutNull("content", ackContent);
-            NativeCall(SDKMethod.ackGroupMessageRead, jo_param, callback);
         }
 
         /**
@@ -1131,7 +768,7 @@ namespace AgoraChat
          * @param callBack		The result callback. If the call succeeds, the SDK executes {@link ValueCallBack#onSuccess(Object)};
          *                      if the call fails, the SDK executes {@link ValueCallBack#onError(int, String)}.
          */
-        public void FetchGroupReadAcks(string messageId, string groupId, int pageSize = 20, string startAckId = null, ValueCallBack<CursorResult<GroupReadAck>> callback = null)
+        public void FetchGroupMessageReadReceipts(string messageId, string groupId, int pageSize = 20, string startAckId = null, ValueCallBack<CursorResult<GroupReadAck>> callback = null)
         {
             JSONObject jo_param = new JSONObject();
             jo_param.AddWithoutNull("msgId", messageId);
@@ -1150,37 +787,7 @@ namespace AgoraChat
                 cursor_msg.FromJsonObject(jsonNode.AsObject);
                 return cursor_msg;
             };
-            NativeCall<CursorResult<GroupReadAck>>(SDKMethod.asyncFetchGroupAcks, jo_param, callback, process);
-        }
-
-        /**
-         * \~chinese
-         * 举报违规消息。
-         *
-         * 同步方法，会阻塞当前线程。
-         *
-         * @param messageId		要举报的消息 ID。
-         * @param tag			非法消息的标签。你需要填写自定义标签，例如`涉政`或`广告`。
-         * @param reason		举报原因。你需要自行填写举报原因。
-         * @param callBack 		完成的回调，详见 {@link #CallBack()}。
-         *
-         * \~english
-         * Reports an inappropriate message.
-         *
-         * @param messageId		The ID of the message to report.
-         * @param tag			The tag of the inappropriate message. You need to type a custom tag, like `porn` or `ad`.
-         * @param reason		The reporting reason. You need to type a specific reason.
-         *
-         * @param callBack The result callback，see {@link #CallBack()}.
-         */
-        public void ReportMessage(string messageId, string tag, string reason, CallBack callback = null)
-        {
-            JSONObject jo_param = new JSONObject();
-            jo_param.AddWithoutNull("msgId", messageId);
-            jo_param.AddWithoutNull("tag", tag);
-            jo_param.AddWithoutNull("reason", reason);
-
-            NativeCall(SDKMethod.reportMessage, jo_param, callback);
+            NativeCall<CursorResult<GroupReadAck>>(SDKMethod.fetchGroupMessageReadReceipts, jo_param, callback, process);
         }
 
         /**
@@ -1202,6 +809,7 @@ namespace AgoraChat
          * @param reaction  The message Reaction.
          * @param callback  The result callback which contains the error information if the method fails.
          */
+        [Obsolete("Use AddReactionV2 instead.")]
         public void AddReaction(string messageId, string reaction, CallBack callback = null)
         {
             JSONObject jo_param = new JSONObject();
@@ -1231,6 +839,7 @@ namespace AgoraChat
          * @param callback  The result callback which contains the error information if the method fails.
          */
 
+        [Obsolete("Use RemoveReactionV2 instead.")]
         public void RemoveReaction(string messageId, string reaction, CallBack callback = null)
         {
             JSONObject jo_param = new JSONObject();
@@ -1261,6 +870,7 @@ namespace AgoraChat
         * @param groupId        The group ID, which is valid only when the chat type is group chat.
         * @param callback       The result callback, which contains the Reaction list under the specified message ID（The user list of EMMessageReaction is the summary data, which only contains the information of the first three users）.
         */
+        [Obsolete("Use FetchReactionListV2 instead.")]
         public void GetReactionList(List<string> messageIdList, MessageType chatType, string groupId, ValueCallBack<Dictionary<string, List<MessageReaction>>> callback = null)
         {
             JSONObject jo_param = new JSONObject();
@@ -1347,6 +957,7 @@ namespace AgoraChat
         * @param pageSize     The number of Reactions you expect to get on each page.
         * @param callback     The result callback, which contains the reaction list obtained from the server and the cursor for the next query. Returns null if all the data is fetched.
         */
+        [Obsolete("Use FetchReactionDetailV2 instead.")]
         public void GetReactionDetail(string messageId, string reaction, string cursor = null, int pageSize = 20, ValueCallBack<CursorResult<MessageReaction>> callback = null)
         {
             JSONObject jo_param = new JSONObject();
@@ -1368,39 +979,6 @@ namespace AgoraChat
             };
 
             NativeCall<CursorResult<MessageReaction>>(SDKMethod.fetchReactionDetail, jo_param, callback, process);
-        }
-
-        /**
-         * \~chinese
-         * 从服务器获取指定数目的会话对象。
-         *
-         * 未找到任何会话对象返回的列表为空。
-         *
-         * @param pageNum     当前页码。
-         * @param pageSize    每页期望返回的会话数。
-         * @param callback    获取的会话列表，详见 {@link ValueCallBack}。
-         *
-         * \~english
-         * Gets the conversations from the server.
-         *
-         * An empty list will be returned if no conversation is found.
-         *
-         * @param pageNum     The current page number.
-         * @param pageSize    The number of conversations to get on each page.
-         * @param callback    The list of obtained conversations. See {@link ValueCallBack}.
-         */
-        public void GetConversationsFromServerWithPage(int pageNum, int pageSize, ValueCallBack<List<Conversation>> callback = null)
-        {
-            JSONObject jo_param = new JSONObject();
-            jo_param.AddWithoutNull("pageNum", pageNum);
-            jo_param.AddWithoutNull("pageSize", pageSize);
-
-            Process process = (_, jsonNode) =>
-            {
-                return List.BaseModelListFromJsonArray<Conversation>(jsonNode);
-            };
-
-            NativeCall<List<Conversation>>(SDKMethod.getConversationsFromServerWithPage, jo_param, callback, process);
         }
 
         /**
@@ -1681,6 +1259,508 @@ namespace AgoraChat
         }
 
         /**
+         * \~chinese
+         * 批量发送消息已读回执（5.x 统一已读回执接口，支持单聊与群聊）。
+         *
+         * @param messageIds 需要发送已读回执的消息 ID 列表。
+         * @param callback   操作结果回调，详见 {@link CallBack}。
+         *
+         * \~english
+         * Sends read receipts for multiple messages (5.x unified API for 1-to-1 and group chats).
+         *
+         * @param messageIds The list of message IDs.
+         * @param callback   The operation callback. See {@link CallBack}.
+         */
+        public void SendMessageReadReceipts(List<string> messageIds, CallBack callback = null)
+        {
+            JSONObject jo_param = new JSONObject();
+            jo_param.AddWithoutNull("msgIds", JsonObject.JsonArrayFromStringList(messageIds));
+            NativeCall(SDKMethod.sendMessageReadReceipts, jo_param, callback);
+        }
+
+        /**
+         * \~chinese
+         * 清零指定会话的未读消息数（5.x 服务端与本地同步清零）。
+         *
+         * @param conversationId 会话 ID。
+         * @param callback       操作结果回调，详见 {@link CallBack}。
+         *
+         * \~english
+         * Clears the unread message count of a conversation (synced with server in 5.x).
+         *
+         * @param conversationId The conversation ID.
+         * @param callback       The operation callback. See {@link CallBack}.
+         */
+        public void ClearConversationUnreadMessageCount(string conversationId, CallBack callback = null)
+        {
+            JSONObject jo_param = new JSONObject();
+            jo_param.AddWithoutNull("convId", conversationId);
+            NativeCall(SDKMethod.clearConversationUnreadMessageCount, jo_param, callback);
+        }
+
+        /**
+         * \~chinese
+         * 清零所有会话的未读消息数（5.x 服务端与本地同步清零）。
+         *
+         * @param callback 操作结果回调，详见 {@link CallBack}。
+         *
+         * \~english
+         * Clears the unread message count of all conversations (synced with server in 5.x).
+         *
+         * @param callback The operation callback. See {@link CallBack}.
+         */
+        public void ClearAllConversationUnreadMessageCount(CallBack callback = null)
+        {
+            NativeCall(SDKMethod.clearAllConversationUnreadMessageCount, null, callback);
+        }
+
+        /**
+         * \~chinese
+         * 批量拉取群组消息的已读回执计数。
+         *
+         * @param messageIds 消息 ID 列表。
+         * @param callback   操作结果回调，成功返回 {@link MessageReceipt} 列表。
+         *
+         * \~english
+         * Fetches read receipt counts for group messages.
+         *
+         * @param messageIds The list of message IDs.
+         * @param callback   The operation callback returning a list of {@link MessageReceipt}.
+         */
+        public void GetGroupMessageReadReceipts(List<string> messageIds, ValueCallBack<List<MessageReceipt>> callback = null)
+        {
+            JSONObject jo_param = new JSONObject();
+            jo_param.AddWithoutNull("msgIds", JsonObject.JsonArrayFromStringList(messageIds));
+
+            Process process = (_, jsonNode) =>
+            {
+                return List.BaseModelListFromJsonArray<MessageReceipt>(jsonNode);
+            };
+
+            NativeCall<List<MessageReceipt>>(SDKMethod.getGroupMessageReadReceipts, jo_param, callback, process);
+        }
+
+        /**
+         * \~chinese
+         * 按附件类型下载消息附件（支持原图/大图/缩略图）。
+         *
+         * @param messageId    消息 ID。
+         * @param downloadType 下载类型，详见 {@link AttachmentDownloadType}。
+         * @param callback     下载进度与结果回调，详见 {@link CallBack}。
+         *
+         * \~english
+         * Downloads a message attachment by download type (Original / Big / Thumbnail).
+         *
+         * @param messageId    The message ID.
+         * @param downloadType The attachment download type. See {@link AttachmentDownloadType}.
+         * @param callback     The progress and result callback. See {@link CallBack}.
+         */
+        public void DownloadMessageAttachment(string messageId, AttachmentDownloadType downloadType = AttachmentDownloadType.Original, CallBack callback = null)
+        {
+            JSONObject jo_param = new JSONObject();
+            jo_param.AddWithoutNull("msgId", messageId);
+            jo_param.AddWithoutNull("downloadType", (int)downloadType);
+            NativeCall(SDKMethod.downloadMessageAttachment, jo_param, callback);
+        }
+
+        /**
+         * \~chinese
+         * 从本地数据库分页游标拉取会话列表。
+         *
+         * @param cursor   起始游标，首次传空字符串或 `null`。
+         * @param count    每页期望返回的会话数量，默认 20。
+         * @param callback 操作结果回调，成功返回 {@link CursorResult<Conversation>}。
+         *
+         * \~english
+         * Fetches conversations from the local database with cursor pagination.
+         *
+         * @param cursor   The starting cursor (empty string or `null` for the first page).
+         * @param count    The number of conversations per page. Default is 20.
+         * @param callback The operation callback returning {@link CursorResult<Conversation>}.
+         */
+        public void GetConversationsFromDB(string cursor = "", int count = 20, ValueCallBack<CursorResult<Conversation>> callback = null)
+        {
+            JSONObject jo_param = new JSONObject();
+            jo_param.AddWithoutNull("cursor", cursor ?? "");
+            jo_param.AddWithoutNull("count", count);
+
+            Process process = (_, jsonNode) =>
+            {
+                CursorResult<Conversation> cursor_conv = new CursorResult<Conversation>(_, (jn) =>
+                {
+                    return ModelHelper.CreateWithJsonObject<Conversation>(jn);
+                });
+                cursor_conv.FromJsonObject(jsonNode.AsObject);
+                return cursor_conv;
+            };
+
+            NativeCall<CursorResult<Conversation>>(SDKMethod.getConversationsFromDB, jo_param, callback, process);
+        }
+
+        /**
+         * \~chinese
+         * 将语音消息转为文本。
+         *
+         * @param messageId 语音消息 ID。
+         * @param callback  操作结果回调，成功返回识别后的文本字符串。
+         *
+         * \~english
+         * Converts a voice message to text.
+         *
+         * @param messageId The voice message ID.
+         * @param callback  The operation callback returning the transcribed text.
+         */
+        public void VoiceMessageToText(string messageId, ValueCallBack<string> callback = null)
+        {
+            JSONObject jo_param = new JSONObject();
+            jo_param.AddWithoutNull("msgId", messageId);
+
+            Process process = (_, jsonNode) =>
+            {
+                return jsonNode["ret"].IsString ? jsonNode["ret"].Value : "";
+            };
+
+            NativeCall<string>(SDKMethod.voiceMessageToText, jo_param, callback, process);
+        }
+
+        /**
+         * \~chinese
+         * 将本地语音文件转为文本。
+         *
+         * @param filePath    本地语音文件路径。
+         * @param audioParams 可选的音频格式参数，详见 {@link AudioParams}。
+         * @param callback    操作结果回调，成功返回识别后的文本字符串。
+         *
+         * \~english
+         * Converts a local audio file to text.
+         *
+         * @param filePath    The local audio file path.
+         * @param audioParams Optional audio format parameters. See {@link AudioParams}.
+         * @param callback    The operation callback returning the transcribed text.
+         */
+        public void VoiceFileToText(string filePath, AudioParams audioParams = null, ValueCallBack<string> callback = null)
+        {
+            JSONObject jo_param = new JSONObject();
+            jo_param.AddWithoutNull("filePath", filePath ?? "");
+            if (audioParams != null)
+            {
+                jo_param.AddWithoutNull("audioParams", audioParams.ToJsonObject());
+            }
+
+            Process process = (_, jsonNode) =>
+            {
+                return jsonNode["ret"].IsString ? jsonNode["ret"].Value : "";
+            };
+
+            NativeCall<string>(SDKMethod.voiceFileToText, jo_param, callback, process);
+        }
+
+        /**
+         * \~chinese
+         * 在服务端按条件分页搜索历史消息。
+         *
+         * @param option   搜索条件配置，详见 {@link MessageSearchOption}。
+         * @param pageSize 每页条数，默认 20。
+         * @param pageNum  页码（从 1 开始）。
+         * @param callback 操作结果回调，成功返回 {@link PageResult<SearchServerMessageResult>}。
+         *
+         * \~english
+         * Searches messages on the server with pagination.
+         *
+         * @param option   Search options. See {@link MessageSearchOption}.
+         * @param pageSize Page size. Default is 20.
+         * @param pageNum  Page number starting from 1.
+         * @param callback The operation callback returning {@link PageResult<SearchServerMessageResult>}.
+         */
+        public void SearchServerMessages(MessageSearchOption option, int pageSize = 20, int pageNum = 1, ValueCallBack<PageResult<SearchServerMessageResult>> callback = null)
+        {
+            JSONObject jo_param = new JSONObject();
+            if (option != null)
+            {
+                jo_param.AddWithoutNull("option", option.ToJsonObject());
+            }
+            jo_param.AddWithoutNull("pageSize", pageSize);
+            jo_param.AddWithoutNull("pageNum", pageNum);
+
+            Process process = (_, jsonNode) =>
+            {
+                PageResult<SearchServerMessageResult> pageResult = new PageResult<SearchServerMessageResult>(_, (jn) =>
+                {
+                    return ModelHelper.CreateWithJsonObject<SearchServerMessageResult>(jn);
+                });
+                pageResult.FromJsonObject(jsonNode.AsObject);
+                return pageResult;
+            };
+
+            NativeCall<PageResult<SearchServerMessageResult>>(SDKMethod.searchServerMessages, jo_param, callback, process);
+        }
+
+        /**
+         * \~chinese
+         * 清理内存中的会话缓存（不影响本地数据库）。
+         *
+         * \~english
+         * Releases the in-memory conversations cache (does not delete local database records).
+         */
+        public void CleanConversationsMemoryCache()
+        {
+            NativeCall(SDKMethod.cleanConversationsMemoryCache);
+        }
+
+        /**
+         * \~chinese
+         * 添加 Reaction V2（5.3.0）。
+         *
+         * @param messageId 消息 ID。
+         * @param input     Reaction V2 输入参数（支持 score 和 ext）。
+         * @param option    可选配置（如是否唯一约束、离线推送）。
+         * @param callback  操作结果回调，详见 {@link CallBack}。
+         *
+         * \~english
+         * Adds a Reaction V2 to a message (5.3.0).
+         *
+         * @param messageId The message ID.
+         * @param input     Reaction V2 input (supports score and ext).
+         * @param option    Optional settings (enforceUnique, offlinePush).
+         * @param callback  The operation callback. See {@link CallBack}.
+         */
+        public void AddReactionV2(string messageId, ReactionInputV2 input, AddReactionOptionV2 option = null, CallBack callback = null)
+        {
+            JSONObject jo_param = new JSONObject();
+            jo_param.AddWithoutNull("msgId", messageId);
+            if (input != null) jo_param.AddWithoutNull("input", input.ToJsonObject());
+            if (option != null) jo_param.AddWithoutNull("option", option.ToJsonObject());
+            NativeCall(SDKMethod.addReactionV2, jo_param, callback);
+        }
+
+        /**
+         * \~chinese
+         * 更新当前用户在消息上的 Reaction V2（5.3.0）。
+         *
+         * @param messageId 消息 ID。
+         * @param update    要更新的 Reaction V2 字段。
+         * @param callback  操作结果回调，成功返回更新后的 {@link MessageReactionDetailV2}。
+         *
+         * \~english
+         * Updates the current user's Reaction V2 on a message (5.3.0).
+         *
+         * @param messageId The message ID.
+         * @param update    The fields to update.
+         * @param callback  The operation callback returning {@link MessageReactionDetailV2}.
+         */
+        public void UpdateReactionV2(string messageId, ReactionUpdateV2 update, ValueCallBack<MessageReactionDetailV2> callback = null)
+        {
+            JSONObject jo_param = new JSONObject();
+            jo_param.AddWithoutNull("msgId", messageId);
+            if (update != null) jo_param.AddWithoutNull("update", update.ToJsonObject());
+
+            Process process = (_, jsonNode) =>
+            {
+                return ModelHelper.CreateWithJsonObject<MessageReactionDetailV2>(jsonNode);
+            };
+
+            NativeCall<MessageReactionDetailV2>(SDKMethod.updateReactionV2, jo_param, callback, process);
+        }
+
+        /**
+         * \~chinese
+         * 移除当前用户在消息上的 Reaction V2（5.3.0）。
+         *
+         * @param messageId 消息 ID。
+         * @param reaction  Reaction 标识。
+         * @param callback  操作结果回调，成功返回被移除的 {@link MessageReactionDetailV2}。
+         *
+         * \~english
+         * Removes the current user's Reaction V2 from a message (5.3.0).
+         *
+         * @param messageId The message ID.
+         * @param reaction  The reaction key.
+         * @param callback  The operation callback returning {@link MessageReactionDetailV2}.
+         */
+        public void RemoveReactionV2(string messageId, string reaction, ValueCallBack<MessageReactionDetailV2> callback = null)
+        {
+            JSONObject jo_param = new JSONObject();
+            jo_param.AddWithoutNull("msgId", messageId);
+            jo_param.AddWithoutNull("reaction", reaction);
+
+            Process process = (_, jsonNode) =>
+            {
+                return ModelHelper.CreateWithJsonObject<MessageReactionDetailV2>(jsonNode);
+            };
+
+            NativeCall<MessageReactionDetailV2>(SDKMethod.removeReactionV2, jo_param, callback, process);
+        }
+
+        /**
+         * \~chinese
+         * 批量从服务端拉取多条消息的 Reaction V2 摘要（5.3.0）。
+         *
+         * @param messageIds 消息 ID 列表。
+         * @param callback   操作结果回调，返回消息 ID 到 {@link FetchReactionResultV2} 的字典。
+         *
+         * \~english
+         * Fetches Reaction V2 summaries for multiple messages from the server (5.3.0).
+         *
+         * @param messageIds The list of message IDs.
+         * @param callback   The operation callback returning a dictionary of message ID to {@link FetchReactionResultV2}.
+         */
+        public void FetchReactionListV2(List<string> messageIds, ValueCallBack<Dictionary<string, FetchReactionResultV2>> callback = null)
+        {
+            JSONObject jo_param = new JSONObject();
+            jo_param.AddWithoutNull("msgIds", JsonObject.JsonArrayFromStringList(messageIds));
+
+            Process process = (_, jsonNode) =>
+            {
+                return Dictionary.BaseModelDictionaryFromJsonObject<FetchReactionResultV2>(jsonNode);
+            };
+
+            NativeCall<Dictionary<string, FetchReactionResultV2>>(SDKMethod.fetchReactionListV2, jo_param, callback, process);
+        }
+
+        /**
+         * \~chinese
+         * 批量从服务端拉取多条消息的 Reaction V2 最近操作用户列表（5.3.0）。
+         *
+         * @param messageIds 消息 ID 列表。
+         * @param callback   操作结果回调，返回消息 ID 到 {@link FetchReactionLatestUsersResultV2} 的字典。
+         *
+         * \~english
+         * Fetches latest users of Reaction V2 for multiple messages from the server (5.3.0).
+         *
+         * @param messageIds The list of message IDs.
+         * @param callback   The operation callback returning a dictionary of message ID to {@link FetchReactionLatestUsersResultV2}.
+         */
+        public void FetchReactionLatestUsersV2(List<string> messageIds, ValueCallBack<Dictionary<string, FetchReactionLatestUsersResultV2>> callback = null)
+        {
+            JSONObject jo_param = new JSONObject();
+            jo_param.AddWithoutNull("msgIds", JsonObject.JsonArrayFromStringList(messageIds));
+
+            Process process = (_, jsonNode) =>
+            {
+                return Dictionary.BaseModelDictionaryFromJsonObject<FetchReactionLatestUsersResultV2>(jsonNode);
+            };
+
+            NativeCall<Dictionary<string, FetchReactionLatestUsersResultV2>>(SDKMethod.fetchReactionLatestUsersV2, jo_param, callback, process);
+        }
+
+        /**
+         * \~chinese
+         * 分页拉取指定消息、指定 Reaction V2 的详细操作记录列表（5.3.0）。
+         *
+         * @param messageId 消息 ID。
+         * @param reaction  Reaction 标识。
+         * @param cursor    分页游标，首次传空字符串。
+         * @param pageSize  每页数量，默认 20。
+         * @param callback  操作结果回调，返回 {@link CursorResult<MessageReactionDetailV2>}。
+         *
+         * \~english
+         * Fetches paginated Reaction V2 details for a specific reaction on a message (5.3.0).
+         *
+         * @param messageId The message ID.
+         * @param reaction  The reaction key.
+         * @param cursor    The cursor for pagination.
+         * @param pageSize  The page size. Default is 20.
+         * @param callback  The operation callback returning {@link CursorResult<MessageReactionDetailV2>}.
+         */
+        public void FetchReactionDetailV2(string messageId, string reaction, string cursor = "", int pageSize = 20, ValueCallBack<CursorResult<MessageReactionDetailV2>> callback = null)
+        {
+            JSONObject jo_param = new JSONObject();
+            jo_param.AddWithoutNull("msgId", messageId);
+            jo_param.AddWithoutNull("reaction", reaction);
+            jo_param.AddWithoutNull("cursor", cursor ?? "");
+            jo_param.AddWithoutNull("pageSize", pageSize);
+
+            Process process = (_, jsonNode) =>
+            {
+                CursorResult<MessageReactionDetailV2> cursor_res = new CursorResult<MessageReactionDetailV2>(_, (jn) =>
+                {
+                    return ModelHelper.CreateWithJsonObject<MessageReactionDetailV2>(jn);
+                });
+                cursor_res.FromJsonObject(jsonNode.AsObject);
+                return cursor_res;
+            };
+
+            NativeCall<CursorResult<MessageReactionDetailV2>>(SDKMethod.fetchReactionDetailV2, jo_param, callback, process);
+        }
+
+        /**
+         * \~chinese
+         * 从本地缓存同步读取指定消息的 Reaction V2 摘要（5.3.0）。
+         *
+         * @param messageId 消息 ID。
+         * @return 本地缓存的摘要；未命中则返回 `null`。
+         *
+         * \~english
+         * Gets the cached Reaction V2 summary of a message from the local database (5.3.0).
+         *
+         * @param messageId The message ID.
+         * @return The cached summary, or `null` if not present.
+         */
+        public MessageReactionSummaryV2 GetLocalReactionSummaryV2(string messageId)
+        {
+            JSONObject jo_param = new JSONObject();
+            jo_param.AddWithoutNull("msgId", messageId);
+            JSONNode jn = NativeGet(SDKMethod.getLocalReactionSummaryV2, jo_param).GetReturnJsonNode();
+            return ModelHelper.CreateWithJsonObject<MessageReactionSummaryV2>(jn);
+        }
+
+        /**
+         * \~chinese
+         * 从本地缓存同步读取当前用户对指定消息已添加的 Reaction V2 标识列表（5.3.0）。
+         *
+         * @param messageId    消息 ID。
+         * @param ownReactions 输出当前用户已添加的 Reaction 列表（当返回 `true` 时有效）。
+         * @return 本地是否已知当前用户的 Reaction 状态。
+         *
+         * \~english
+         * Gets the current user's locally cached Reaction V2 keys on a message (5.3.0).
+         *
+         * @param messageId    The message ID.
+         * @param ownReactions Output list of reaction keys added by self (valid when returning `true`).
+         * @return Whether the local own-reaction state is known.
+         */
+        public bool GetLocalOwnReactionsV2(string messageId, out List<string> ownReactions)
+        {
+            ownReactions = new List<string>();
+            JSONObject jo_param = new JSONObject();
+            jo_param.AddWithoutNull("msgId", messageId);
+            string raw = NativeGet(SDKMethod.getLocalOwnReactionsV2, jo_param);
+            if (string.IsNullOrEmpty(raw)) return false;
+            JSONNode root = JSON.Parse(raw);
+            if (root == null || root.IsNull || !root.IsObject) return false;
+            bool known = root["known"].AsBool;
+            if (known && !root["ret"].IsNull)
+            {
+                ownReactions = List.StringListFromJsonArray(root["ret"]);
+            }
+            return known;
+        }
+
+        /**
+         * \~chinese
+         * 从本地缓存同步查询当前用户对指定消息的指定 Reaction V2 的状态（5.3.0）。
+         *
+         * @param messageId 消息 ID。
+         * @param reaction  Reaction 标识。
+         * @return {@link OwnReactionStateV2}（Unknown / Added / NotAdded）。
+         *
+         * \~english
+         * Gets the local cached state of whether the current user added a specific Reaction V2 (5.3.0).
+         *
+         * @param messageId The message ID.
+         * @param reaction  The reaction key.
+         * @return {@link OwnReactionStateV2} (Unknown / Added / NotAdded).
+         */
+        public OwnReactionStateV2 GetOwnReactionStateV2(string messageId, string reaction)
+        {
+            JSONObject jo_param = new JSONObject();
+            jo_param.AddWithoutNull("msgId", messageId);
+            jo_param.AddWithoutNull("reaction", reaction);
+            JSONNode jn = NativeGet(SDKMethod.getOwnReactionStateV2, jo_param).GetReturnJsonNode();
+            return jn != null && jn.IsNumber ? (OwnReactionStateV2)jn.AsInt : OwnReactionStateV2.Unknown;
+        }
+
+        /**
 		 * \~chinese
 		 * 注册聊天管理器的监听器。
 		 *
@@ -1748,12 +1828,12 @@ namespace AgoraChat
                         }
                     }
                     break;
-                case SDKMethod.onMessagesRead:
+                case SDKMethod.onMessageReadReceipts:
                     {
-                        List<Message> list = List.BaseModelListFromJsonArray<Message>(jsonNode);
+                        List<MessageReceipt> list = List.BaseModelListFromJsonArray<MessageReceipt>(jsonNode);
                         foreach (IChatManagerDelegate it in delegater)
                         {
-                            if (list.Count > 0) it.OnMessagesRead(list);
+                            if (list.Count > 0) it.OnMessageReadReceipts(list);
                         }
                     }
                     break;
@@ -1766,15 +1846,6 @@ namespace AgoraChat
                         }
                     }
                     break;
-                /*case SDKMethod.onMessagesRecalled:
-                    {
-                        List<Message> list = List.BaseModelListFromJsonArray<Message>(jsonNode);
-                        foreach (IChatManagerDelegate it in delegater)
-                        {
-                            if (list.Count > 0) it.OnMessagesRecalled(list);
-                        }
-                    }
-                    break;*/
                 case SDKMethod.onMessagesRecalledByExt:
                     {
                         List<RecallMessageInfo> list = List.BaseModelListFromJsonArray<RecallMessageInfo>(jsonNode);
@@ -1784,38 +1855,11 @@ namespace AgoraChat
                         }
                     }
                     break;
-                case SDKMethod.onReadAckForGroupMessageUpdated:
-                    {
-                        foreach (IChatManagerDelegate it in delegater)
-                        {
-                            it.OnReadAckForGroupMessageUpdated();
-                        }
-                    }
-                    break;
-                case SDKMethod.onGroupMessageRead:
-                    {
-                        List<GroupReadAck> list = List.BaseModelListFromJsonArray<GroupReadAck>(jsonNode);
-                        foreach (IChatManagerDelegate it in delegater)
-                        {
-                            if (list.Count > 0) it.OnGroupMessageRead(list);
-                        }
-                    }
-                    break;
                 case SDKMethod.onConversationsUpdate:
                     {
                         foreach (IChatManagerDelegate it in delegater)
                         {
                             it.OnConversationsUpdate();
-                        }
-                    }
-                    break;
-                case SDKMethod.onConversationRead:
-                    {
-                        string from = jsonNode["from"];
-                        string to = jsonNode["to"];
-                        foreach (IChatManagerDelegate it in delegater)
-                        {
-                            it.OnConversationRead(from, to);
                         }
                     }
                     break;
@@ -1851,6 +1895,24 @@ namespace AgoraChat
                         foreach (IChatManagerDelegate it in delegater)
                         {
                             it.OnMessagePinChanged(messageId, conversationId, isPinned, operatorId, operationTime);
+                        }
+                    }
+                    break;
+                case SDKMethod.onStreamMessagesReceived:
+                    {
+                        List<Message> list = List.BaseModelListFromJsonArray<Message>(jsonNode);
+                        foreach (IChatManagerDelegate it in delegater)
+                        {
+                            if (list.Count > 0) it.OnStreamMessagesReceived(list);
+                        }
+                    }
+                    break;
+                case SDKMethod.onReactionChangedV2:
+                    {
+                        List<MessageReactionChangeV2> list = List.BaseModelListFromJsonArray<MessageReactionChangeV2>(jsonNode);
+                        foreach (IChatManagerDelegate it in delegater)
+                        {
+                            if (list.Count > 0) it.OnReactionChangedV2(list);
                         }
                     }
                     break;

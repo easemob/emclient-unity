@@ -1,4 +1,5 @@
 #include "emclient.h"
+#include "empresencemanager_interface.h"
 
 #include "sdk_wrapper_internal.h"
 #include "tool.h"

@@ -96,26 +96,6 @@ namespace AgoraChat
          * @param roomName      The name of the chat room.
          */
         void OnRemoveFromRoomByOffline(string roomId, string roomName);
-        /**
-         * \~chinese
-         * 有成员被禁言。
-         *
-         * 禁言期间成员不能发送消息。
-         *
-         * @param chatRoomId    聊天室 ID。
-         * @param mutes         禁言的成员。
-         * @param expireTime    禁言有效期，单位为毫秒。
-         *
-         * \~english
-         * Occurs when a chat room member is added to the mute list.
-         *
-         * The muted members cannot send messages during the mute duration.
-         *
-         * @param chatRoomId    The chat room ID.
-         * @param mutes         The user ID(s) of the muted member(s).
-         * @param expireTime    The mute duration in milliseconds.
-         */
-        void OnMuteListAddedFromRoom(string roomId, List<string> mutes, long expireTime);
 
         /**
          * \~chinese

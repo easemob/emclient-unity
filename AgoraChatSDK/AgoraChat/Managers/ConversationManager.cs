@@ -71,23 +71,6 @@ namespace AgoraChat
             return jn.IsNumber ? jn.AsInt : 0;
         }
 
-        internal void MarkMessageAsRead(string conversationId, ConversationType conversationType, string messageId)
-        {
-            JSONObject jo_param = new JSONObject();
-            jo_param.AddWithoutNull("convId", conversationId);
-            jo_param.AddWithoutNull("convType", conversationType.ToInt());
-            jo_param.AddWithoutNull("msgId", messageId);
-            NativeGet(SDKMethod.markMessageAsRead, jo_param);
-        }
-
-        internal void MarkAllMessageAsRead(string conversationId, ConversationType conversationType)
-        {
-            JSONObject jo_param = new JSONObject();
-            jo_param.AddWithoutNull("convId", conversationId);
-            jo_param.AddWithoutNull("convType", conversationType.ToInt());
-            NativeGet(SDKMethod.markAllMessagesAsRead, jo_param);
-        }
-
         internal bool InsertMessage(string conversationId, ConversationType conversationType, Message message)
         {
             JSONObject jo_param = new JSONObject();
@@ -250,26 +233,6 @@ namespace AgoraChat
             NativeCall<List<Message>>(SDKMethod.loadMsgWithTime, jo_param, callback, process);
         }
 
-        internal void LoadMessagesWithScope(string conversationId, ConversationType conversationType, string keywords, long timestamp = 0, int maxCount = 20, string from = null, MessageSearchDirection direction = MessageSearchDirection.UP, MessageSearchScope scope = MessageSearchScope.CONTENT, ValueCallBack<List<Message>> callback = null)
-        {
-            JSONObject jo_param = new JSONObject();
-            jo_param.AddWithoutNull("convId", conversationId);
-            jo_param.AddWithoutNull("convType", conversationType.ToInt());
-            jo_param.AddWithoutNull("keywords", keywords);
-            jo_param.AddWithoutNull("from", from ?? "");
-            jo_param.AddWithoutNull("count", maxCount);
-            jo_param.AddWithoutNull("timestamp", timestamp);
-            jo_param.AddWithoutNull("direction", direction.ToInt());
-            jo_param.AddWithoutNull("scope", scope.ToInt());
-
-            Process process = (_, jsonNode) =>
-            {
-                return List.BaseModelListFromJsonArray<Message>(jsonNode);
-            };
-
-            NativeCall<List<Message>>(SDKMethod.loadMsgWithScope, jo_param, callback, process);
-        }
-
         internal void LoadMessagesWithScopeAndFromIds(string conversationId, ConversationType conversationType, string keywords, long timestamp = 0, int maxCount = 20, List<string> fromIds = null, MessageSearchDirection direction = MessageSearchDirection.UP, MessageSearchScope scope = MessageSearchScope.CONTENT, ValueCallBack<List<Message>> callback = null)
         {
             JSONObject jo_param = new JSONObject();
@@ -318,6 +281,15 @@ namespace AgoraChat
             }
 
             return marks;
+        }
+
+        internal long GetReadTimestamp(string conversationId, ConversationType conversationType)
+        {
+            JSONObject jo_param = new JSONObject();
+            jo_param.AddWithoutNull("convId", conversationId);
+            jo_param.AddWithoutNull("convType", conversationType.ToInt());
+            JSONNode jn = NativeGet(SDKMethod.getReadTimestamp, jo_param).GetReturnJsonNode();
+            return jn != null && jn.IsNumber ? (long)jn.AsDouble : 0;
         }
     }
 }

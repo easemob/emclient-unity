@@ -24,25 +24,21 @@ namespace AgoraChat
         internal const string init = "init";
         internal const string changeAppKey = "changeAppKey";
         internal const string changeAppId = "changeAppId";
-        internal const string createAccount = "createAccount";
-        internal const string login = "login";
-        internal const string loginWithAgoraToken = "loginWithAgoraToken";
+        internal const string loginWithToken = "loginWithToken";
         internal const string renewToken = "renewToken";
         internal const string logout = "logout";
 
         internal const string uploadLog = "uploadLog";
         internal const string compressLogs = "compressLogs";
-        internal const string kickDevice = "kickDevice";
         internal const string kickDeviceWithToken = "kickDeviceWithToken";
-        internal const string kickAllDevices = "kickAllDevices";
         internal const string kickAllDevicesWithToken = "kickAllDevicesWithToken";
-        internal const string getLoggedInDevicesFromServer = "getLoggedInDevicesFromServer";
         internal const string getLoggedInDevicesFromServerWithToken = "getLoggedInDevicesFromServerWithToken";
 
         internal const string getToken = "getToken";
         internal const string getCurrentUser = "getCurrentUser";
-        internal const string isLoggedInBefore = "isLoggedInBefore";
         internal const string isConnected = "isConnected";
+        internal const string connectionState = "connectionState";
+        internal const string getCorrectedTimestampMs = "getCorrectedTimestampMs";
 
         internal const string logDebug = "logDebug";
         internal const string logWarn = "logWarn";
@@ -51,7 +47,6 @@ namespace AgoraChat
         /// EMContactManager methods
         internal const string addContact = "addContact";
         internal const string deleteContact = "deleteContact";
-        internal const string getAllContactsFromServer = "getAllContactsFromServer";
         internal const string getAllContactsFromDB = "getAllContactsFromDB";
         internal const string addUserToBlockList = "addUserToBlockList";
         internal const string removeUserFromBlockList = "removeUserFromBlockList";
@@ -63,38 +58,26 @@ namespace AgoraChat
         internal const string setContactRemark = "setContactRemark";
         internal const string fetchContactFromLocal = "fetchContactFromLocal";
         internal const string fetchAllContactsFromLocal = "fetchAllContactsFromLocal";
-        internal const string fetchAllContactsFromServer = "fetchAllContactsFromServer";
-        internal const string fetchAllContactsFromServerByPage = "fetchAllContactsFromServerByPage";
 
 
         /// EMChatManager methods
         internal const string sendMessage = "sendMessage";
         internal const string resendMessage = "resendMessage";
-        internal const string ackMessageRead = "ackMessageRead";
-        internal const string ackGroupMessageRead = "ackGroupMessageRead";
-        internal const string ackConversationRead = "ackConversationRead";
         internal const string recallMessage = "recallMessage";
         internal const string getConversation = "getConversation";
         internal const string getThreadConversation = "getThreadConversation";
-        internal const string markAllChatMsgAsRead = "markAllChatMsgAsRead";
         internal const string getUnreadMessageCount = "getUnreadMessageCount";
         internal const string getMessagesCount = "getMessagesCount";
         internal const string updateChatMessage = "updateChatMessage";
         internal const string downloadAttachment = "downloadAttachment";
         internal const string downloadThumbnail = "downloadThumbnail";
         internal const string importMessages = "importMessages";
-        internal const string loadAllConversations = "loadAllConversations";
-        internal const string getConversationsFromServer = "getConversationsFromServer";
-        internal const string getConversationsFromServerWithCursor = "getConversationsFromServerWithCursor";
-        internal const string getConversationsFromServerWithCursorAndMark = "getConversationsFromServerWithCursorAndMark";
-        internal const string getConversationsFromServerWithPage = "getConversationsFromServerWithPage";
         internal const string deleteConversation = "deleteConversation";
-        internal const string fetchHistoryMessages = "fetchHistoryMessages";
+        internal const string deleteConversations = "deleteConversations";
         internal const string fetchHistoryMessagesBy = "fetchHistoryMessagesBy";
-        internal const string searchChatMsgFromDB = "searchChatMsgFromDB";
         internal const string searchChatMsgFromDBWithScope = "searchChatMsgFromDBWithScope";
         internal const string getMessage = "getMessage";
-        internal const string asyncFetchGroupAcks = "asyncFetchGroupAcks";
+        internal const string fetchGroupMessageReadReceipts = "fetchGroupMessageReadReceipts";
         internal const string deleteRemoteConversation = "deleteRemoteConversation";
         internal const string deleteMessagesBeforeTimestamp = "deleteMessagesBeforeTimestamp";
         internal const string translateMessage = "translateMessage";
@@ -104,7 +87,6 @@ namespace AgoraChat
         internal const string fetchReactionList = "fetchReactionList";
         internal const string fetchReactionDetail = "fetchReactionDetail";
         internal const string loadConversationMessagesWithKeyword = "loadConversationMessagesWithKeyword";
-        internal const string reportMessage = "reportMessage";
         internal const string removeMessagesFromServerWithMsgIds = "removeMessagesFromServerWithMsgIds";
         internal const string removeMessagesFromServerWithTs = "removeMessagesFromServerWithTs";
         internal const string pinConversation = "pinConversation";
@@ -117,6 +99,25 @@ namespace AgoraChat
         internal const string pinMessage = "pinMessage";
         internal const string getPinnedMessagesFromServer = "getPinnedMessagesFromServer";
         internal const string loadMessages = "loadMessages";
+        internal const string sendMessageReadReceipts = "sendMessageReadReceipts";
+        internal const string clearConversationUnreadMessageCount = "clearConversationUnreadMessageCount";
+        internal const string clearAllConversationUnreadMessageCount = "clearAllConversationUnreadMessageCount";
+        internal const string getGroupMessageReadReceipts = "getGroupMessageReadReceipts";
+        internal const string downloadMessageAttachment = "downloadMessageAttachment";
+        internal const string getConversationsFromDB = "getConversationsFromDB";
+        internal const string voiceMessageToText = "voiceMessageToText";
+        internal const string voiceFileToText = "voiceFileToText";
+        internal const string searchServerMessages = "searchServerMessages";
+        internal const string cleanConversationsMemoryCache = "cleanConversationsMemoryCache";
+        internal const string addReactionV2 = "addReactionV2";
+        internal const string updateReactionV2 = "updateReactionV2";
+        internal const string removeReactionV2 = "removeReactionV2";
+        internal const string fetchReactionListV2 = "fetchReactionListV2";
+        internal const string fetchReactionLatestUsersV2 = "fetchReactionLatestUsersV2";
+        internal const string fetchReactionDetailV2 = "fetchReactionDetailV2";
+        internal const string getLocalReactionSummaryV2 = "getLocalReactionSummaryV2";
+        internal const string getLocalOwnReactionsV2 = "getLocalOwnReactionsV2";
+        internal const string getOwnReactionStateV2 = "getOwnReactionStateV2";
 
         /// EMMessage listener
         internal const string onMessageProgressUpdate = "onMessageProgressUpdate";
@@ -127,8 +128,6 @@ namespace AgoraChat
 
         /// EMConversation
         internal const string getConversationUnreadMsgCount = "getConversationUnreadMsgCount";
-        internal const string markAllMessagesAsRead = "markAllMessagesAsRead";
-        internal const string markMessageAsRead = "markMessageAsRead";
         internal const string syncConversationExt = "syncConversationExt";
         internal const string removeMessage = "removeMessage";
         internal const string removeMessages = "removeMessages";
@@ -144,31 +143,25 @@ namespace AgoraChat
         internal const string loadMsgWithMsgType = "loadMsgWithMsgType";
         internal const string loadMsgWithMsgTypeList = "loadMsgWithMsgTypeList";
         internal const string loadMsgWithTime = "loadMsgWithTime";
-        internal const string loadMsgWithScope = "loadMsgWithScope";
         internal const string loadMsgWithScopeAndFromIds = "loadMsgWithScopeAndFromIds";
         internal const string messageCount = "messageCount";
         internal const string messageCountWithTS = "messageCountWithTS";
         internal const string pinnedMessages = "pinnedMessages";
         internal const string marks = "marks";
+        internal const string getReadTimestamp = "getReadTimestamp";
 
         // EMMessage method
         internal const string getReactionList = "getReactionList";
-        internal const string groupAckCount = "groupAckCount";
         internal const string getChatThread = "chatThread";
         internal const string getHasDeliverAck = "getHasDeliverAck";
-        internal const string getHasReadAck = "getHasReadAck";
         internal const string getPinnedInfo = "pinnedInfo";
 
         // EMChatRoomManager
-        internal const string joinChatRoom = "joinChatRoom";
         internal const string joinChatRoomExt = "joinChatRoomExt";
         internal const string leaveChatRoom = "leaveChatRoom";
         internal const string fetchPublicChatRoomsFromServer = "fetchPublicChatRoomsFromServer";
         internal const string fetchChatRoomInfoFromServer = "fetchChatRoomInfoFromServer";
         internal const string getChatRoom = "getChatRoom";
-        internal const string getAllChatRooms = "getAllChatRooms";
-        internal const string createChatRoom = "createChatRoom";
-        internal const string destroyChatRoom = "destroyChatRoom";
         internal const string changeChatRoomSubject = "changeChatRoomSubject";
         internal const string changeChatRoomDescription = "changeChatRoomDescription";
         internal const string fetchChatRoomMembers = "fetchChatRoomMembers";
@@ -195,15 +188,12 @@ namespace AgoraChat
         internal const string fetchChatRoomAttributes = "fetchChatRoomAttributes";
         internal const string setChatRoomAttributes = "setChatRoomAttributes";
         internal const string removeChatRoomAttributes = "removeChatRoomAttributes";
+        internal const string updateSelfNameCard = "updateSelfNameCard";
 
 
         /// EMGroupManager
         internal const string getGroupWithId = "getGroupWithId";
         internal const string getJoinedGroups = "getJoinedGroups";
-        internal const string getGroupsWithoutPushNotification = "getGroupsWithoutPushNotification";
-        internal const string getJoinedGroupsFromServer = "getJoinedGroupsFromServer";
-        internal const string getJoinedGroupsFromServerSimple = "getJoinedGroupsFromServerSimple";
-        internal const string getPublicGroupsFromServer = "getPublicGroupsFromServer";
         internal const string createGroup = "createGroup";
         internal const string createGroupWithAvatar = "createGroupWithAvatar";
         internal const string getGroupSpecificationFromServer = "getGroupSpecificationFromServer";
@@ -252,6 +242,9 @@ namespace AgoraChat
         internal const string setMemberAttributes = "setMemberAttributes";
         internal const string fetchMyGroupsCount = "fetchMyGroupsCount";
         internal const string cleanAllGroupsFromDB = "cleanAllGroupsFromDB";
+        internal const string updateGroupOptions = "updateGroupOptions";
+        internal const string fetchNameCards = "fetchNameCards";
+        internal const string getGroupMemberNameCardFromCache = "getGroupMemberNameCardFromCache";
 
 
         /// EMPushManager
@@ -288,6 +281,10 @@ namespace AgoraChat
         internal const string updateOwnUserInfoWithType = "updateOwnUserInfoWithType";
         internal const string fetchUserInfoById = "fetchUserInfoById";
         internal const string fetchUserInfoByIdWithType = "fetchUserInfoByIdWithType";
+        internal const string subscribeUserInfo = "subscribeUserInfo";
+        internal const string unsubscribeUserInfo = "unsubscribeUserInfo";
+        internal const string fetchSubscribedUsers = "fetchSubscribedUsers";
+        internal const string getUserInfoFromLocal = "getUserInfoFromLocal";
 
         /// EMPresenceManager methods
         internal const string presenceWithDescription = "publishPresenceWithDescription";
@@ -326,24 +323,24 @@ namespace AgoraChat
         internal const string chatRoomListener = "chatRoomListener";
         internal const string chatThreadListener = "chatThreadListener";
         internal const string presenceListener = "presenceListener";
+        internal const string userInfoListener = "userInfoListener";
         internal const string callback = "callback";
         internal const string callbackProgress = "callbackProgress";
 
         // ChatManagerDelegate
         internal const string onMessagesReceived = "onMessagesReceived";
         internal const string onCmdMessagesReceived = "onCmdMessagesReceived";
-        internal const string onMessagesRead = "onMessagesRead";
-        internal const string onGroupMessageRead = "onGroupMessageRead";
-        internal const string onReadAckForGroupMessageUpdated = "onReadAckForGroupMessageUpdated";
+        internal const string onMessageReadReceipts = "onMessageReadReceipts";
         internal const string onMessagesDelivered = "onMessagesDelivered";
         internal const string onMessagesRecalled = "onMessagesRecalled";
         internal const string onMessagesRecalledByExt = "onMessagesRecalledByExt";
         internal const string onConversationsUpdate = "onConversationsUpdate";
-        internal const string onConversationRead = "onConversationRead";
         internal const string onMessageReactionDidChange = "messageReactionDidChange";
         internal const string onMessageIdChanged = "onMessageIdChanged";
         internal const string onMessageContentChanged = "onMessageContentChanged";
         internal const string onMessagePinChanged = "onMessagePinChanged";
+        internal const string onStreamMessagesReceived = "onStreamMessagesReceived";
+        internal const string onReactionChangedV2 = "onReactionChangedV2";
 
         // ChatThreadManagerDelegate
         internal const string onChatThreadCreate = "onChatThreadCreate";
@@ -357,6 +354,7 @@ namespace AgoraChat
         internal const string onContactInvited = "onContactInvited";
         internal const string onFriendRequestAccepted = "onFriendRequestAccepted";
         internal const string onFriendRequestDeclined = "onFriendRequestDeclined";
+        internal const string onContactInfoUpdate = "onContactInfoUpdate";
 
         // MultiDeviceDelegate
         internal const string onContactMultiDevicesEvent = "onContactMultiDevicesEvent";
@@ -384,6 +382,9 @@ namespace AgoraChat
         internal const string onAppActiveNumberReachLimitation = "onAppActiveNumberReachLimitation";
         internal const string onOfflineMessageSyncStart = "onOfflineMessageSyncStart";
         internal const string onOfflineMessageSyncFinish = "onOfflineMessageSyncFinish";
+        internal const string onSyncDataStart = "onSyncDataStart";
+        internal const string onSyncDataFinished = "onSyncDataFinished";
+        internal const string onDatabaseOpened = "onDatabaseOpened";
 
         // GroupManagerDeleagate
         internal const string onInvitationReceivedFromGroup = "onInvitationReceivedFromGroup";
@@ -400,8 +401,6 @@ namespace AgoraChat
         internal const string onAdminAddedFromGroup = "onAdminAddedFromGroup";
         internal const string onAdminRemovedFromGroup = "onAdminRemovedFromGroup";
         internal const string onOwnerChangedFromGroup = "onOwnerChangedFromGroup";
-        internal const string onMemberJoinedFromGroup = "onMemberJoinedFromGroup";
-        internal const string onMemberExitedFromGroup = "onMemberExitedFromGroup";
         internal const string onMembersJoinedFromGroup = "onMembersJoinedFromGroup";
         internal const string onMembersExitedFromGroup = "onMembersExitedFromGroup";
         internal const string onAnnouncementChangedFromGroup = "onAnnouncementChangedFromGroup";
@@ -413,6 +412,11 @@ namespace AgoraChat
         internal const string onSpecificationChangedFromGroup = "onSpecificationChangedFromGroup";
         internal const string onStateChangedFromGroup = "onStateChangedFromGroup";
         internal const string onUpdateMemberAttributesFromGroup = "onUpdateMemberAttributesFromGroup";
+        internal const string onUserGroupNamecardUpdated = "onUserGroupNamecardUpdated";
+
+        // UserInfoManagerDelegate
+        internal const string onSelfUserInfoUpdate = "onSelfUserInfoUpdate";
+        internal const string onUserInfoUpdate = "onUserInfoUpdate";
 
         // RoomManagerDelegate
         internal const string onDestroyedFromRoom = "onDestroyedFromRoom";
@@ -420,7 +424,6 @@ namespace AgoraChat
         internal const string onMemberExitedFromRoom = "onMemberExitedFromRoom";
         internal const string onRemovedFromRoom = "onRemovedFromRoom";
         internal const string onRemoveFromRoomByOffline = "onRemoveFromRoomByOffline";
-        internal const string onMuteListAddedFromRoom = "onMuteListAddedFromRoom";
         internal const string onMuteListAddedFromRoomWithMap = "onMuteListAddedFromRoomWithMap";
         internal const string onMuteListRemovedFromRoom = "onMuteListRemovedFromRoom";
         internal const string onAdminAddedFromRoom = "onAdminAddedFromRoom";

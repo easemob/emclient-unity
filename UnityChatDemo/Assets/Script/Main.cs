@@ -939,4 +939,44 @@ public class Main : MonoBehaviour, IConnectionDelegate, IChatManagerDelegate, IR
     {
         Debug.Log("Connection14 OnOfflineMessageSyncFinish run");
     }
+
+    public void OnSyncDataStart(DataSyncType type)
+    {
+        Debug.Log($"Connection15 OnSyncDataStart type:{type}");
+    }
+
+    public void OnSyncDataFinished(DataSyncType type, Error error)
+    {
+        Debug.Log($"Connection16 OnSyncDataFinished type:{type}, code:{error?.Code}, desc:{error?.Desc}");
+    }
+
+    public void OnDatabaseOpened(string username, Error error)
+    {
+        Debug.Log($"Connection17 OnDatabaseOpened username:{username}, code:{error?.Code}, desc:{error?.Desc}");
+    }
+
+    public void OnMessageReadReceipts(List<MessageReceipt> receipts)
+    {
+        Debug.Log($"ChatManager OnMessageReadReceipts count:{receipts?.Count ?? 0}");
+    }
+
+    public void OnStreamMessagesReceived(List<Message> messages)
+    {
+        Debug.Log($"ChatManager OnStreamMessagesReceived count:{messages?.Count ?? 0}");
+    }
+
+    public void OnReactionChangedV2(List<MessageReactionChangeV2> changes)
+    {
+        Debug.Log($"ChatManager OnReactionChangedV2 count:{changes?.Count ?? 0}");
+    }
+
+    public void OnContactInfoUpdate(Contact contact)
+    {
+        Debug.Log($"ContactManager OnContactInfoUpdate userId:{contact?.UserId}, remark:{contact?.Remark}");
+    }
+
+    public void OnUserGroupNamecardUpdated(string groupId, string userId, string namecard)
+    {
+        Debug.Log($"GroupManager OnUserGroupNamecardUpdated groupId:{groupId}, userId:{userId}, namecard:{namecard}");
+    }
 }

@@ -79,16 +79,22 @@ namespace AgoraChat
             return jsonNode.IsString ? jsonNode.Value : null;
         }
 
-        internal bool IsLoggedIn()
-        {
-            JSONNode jsonNode = NativeGet(SDKMethod.isLoggedInBefore).GetReturnJsonNode();
-            return jsonNode.IsBoolean ? jsonNode.AsBool : false;
-        }
-
         internal bool IsConnected()
         {
             JSONNode jsonNode = NativeGet(SDKMethod.isConnected).GetReturnJsonNode();
             return jsonNode.IsBoolean ? jsonNode.AsBool : false;
+        }
+
+        internal ConnectionState ConnectionState()
+        {
+            JSONNode jsonNode = NativeGet(SDKMethod.connectionState).GetReturnJsonNode();
+            return jsonNode != null && jsonNode.IsNumber ? (ConnectionState)jsonNode.AsInt : AgoraChat.ConnectionState.Disconnected;
+        }
+
+        internal long GetCorrectedTimestampMs()
+        {
+            JSONNode jsonNode = NativeGet(SDKMethod.getCorrectedTimestampMs).GetReturnJsonNode();
+            return jsonNode != null && jsonNode.IsNumber ? (long)jsonNode.AsDouble : 0;
         }
 
         internal string AccessToken()
@@ -97,38 +103,25 @@ namespace AgoraChat
             return jsonNode.IsString ? jsonNode.Value : null;
         }
 
-        internal void CreateAccount(string userId, string password, CallBack callback = null)
+        internal void LoginWithToken(string userId, string token, CallBack callback = null)
         {
             JSONObject jo_param = new JSONObject();
             jo_param.AddWithoutNull("userId", userId ?? "");
-            jo_param.AddWithoutNull("password", password ?? "");
-
-            NativeCall(SDKMethod.createAccount, jo_param, callback);
-        }
-
-        internal void Login(string userId, string pwdOrToken, bool isToken = false, CallBack callback = null)
-        {
-            JSONObject jo_param = new JSONObject();
-            jo_param.AddWithoutNull("userId", userId ?? "");
-            jo_param.AddWithoutNull("pwdOrToken", pwdOrToken ?? "");
-            jo_param.AddWithoutNull("isToken", isToken);
-
-            NativeCall(SDKMethod.login, jo_param, callback);
+            jo_param.AddWithoutNull("token", token ?? "");
+            NativeCall(SDKMethod.loginWithToken, jo_param, callback);
         }
 
         internal void Logout(bool unbindDeviceToken, CallBack callback = null)
         {
-            JSONObject jo_param = new JSONObject();
-            jo_param.AddWithoutNull("unbindDeviceToken", unbindDeviceToken);
-            NativeCall(SDKMethod.logout, jo_param, callback);
+            Logout(unbindDeviceToken, false, callback);
         }
 
-        internal void LoginWithAgoraToken(string userId, string token, CallBack callback = null)
+        internal void Logout(bool unbindDeviceToken, bool waitServerAck, CallBack callback = null)
         {
             JSONObject jo_param = new JSONObject();
-            jo_param.AddWithoutNull("userId", userId);
-            jo_param.AddWithoutNull("token", token);
-            NativeCall(SDKMethod.loginWithAgoraToken, jo_param, callback);
+            jo_param.AddWithoutNull("unbindDeviceToken", unbindDeviceToken);
+            jo_param.AddWithoutNull("waitServerAck", waitServerAck);
+            NativeCall(SDKMethod.logout, jo_param, callback);
         }
 
         internal void RenewToken(string token)
@@ -136,20 +129,6 @@ namespace AgoraChat
             JSONObject jo_param = new JSONObject();
             jo_param.AddWithoutNull("token", token);
             NativeCall(SDKMethod.renewToken, jo_param);
-        }
-
-        internal void GetLoggedInDevicesFromServer(string userId, string password, ValueCallBack<List<DeviceInfo>> callback = null)
-        {
-            JSONObject jo_param = new JSONObject();
-            jo_param.AddWithoutNull("userId", userId);
-            jo_param.AddWithoutNull("password", password);
-
-            Process process = (_, jsonNode) =>
-            {
-                return List.BaseModelListFromJsonArray<DeviceInfo>(jsonNode);
-            };
-
-            NativeCall<List<DeviceInfo>>(SDKMethod.getLoggedInDevicesFromServer, jo_param, callback, process);
         }
 
         internal void GetLoggedInDevicesFromServerWithToken(string userId, string token, ValueCallBack<List<DeviceInfo>> callback = null)
@@ -166,15 +145,6 @@ namespace AgoraChat
             NativeCall<List<DeviceInfo>>(SDKMethod.getLoggedInDevicesFromServerWithToken, jo_param, callback, process);
         }
 
-        internal void KickDevice(string userId, string password, string resource, CallBack callback = null)
-        {
-            JSONObject jo_param = new JSONObject();
-            jo_param.AddWithoutNull("userId", userId);
-            jo_param.AddWithoutNull("password", password);
-            jo_param.AddWithoutNull("resource", resource);
-            NativeCall(SDKMethod.kickDevice, jo_param, callback);
-        }
-
         internal void KickDeviceWithToken(string userId, string token, string resource, CallBack callback = null)
         {
             JSONObject jo_param = new JSONObject();
@@ -182,14 +152,6 @@ namespace AgoraChat
             jo_param.AddWithoutNull("token", token);
             jo_param.AddWithoutNull("resource", resource);
             NativeCall(SDKMethod.kickDeviceWithToken, jo_param, callback);
-        }
-
-        internal void KickAllDevices(string userId, string password, CallBack callback = null)
-        {
-            JSONObject jo_param = new JSONObject();
-            jo_param.AddWithoutNull("userId", userId);
-            jo_param.AddWithoutNull("password", password);
-            NativeCall(SDKMethod.kickAllDevices, jo_param, callback);
         }
 
         internal void KickAllDevicesWithToken(string userId, string token, CallBack callback = null)
@@ -305,6 +267,28 @@ namespace AgoraChat
                     case SDKMethod.onOfflineMessageSyncFinish:
                         it.OnOfflineMessageSyncFinish();
                         break;
+                    case SDKMethod.onSyncDataStart:
+                        {
+                            DataSyncType syncType = (DataSyncType)(jsonNode != null ? jsonNode["type"].AsInt : 0);
+                            it.OnSyncDataStart(syncType);
+                        }
+                        break;
+                    case SDKMethod.onSyncDataFinished:
+                        {
+                            DataSyncType syncType = (DataSyncType)(jsonNode != null ? jsonNode["type"].AsInt : 0);
+                            int code = jsonNode != null ? jsonNode["code"].AsInt : 0;
+                            string desc = jsonNode != null ? jsonNode["desc"].Value : "";
+                            it.OnSyncDataFinished(syncType, new Error(code, desc));
+                        }
+                        break;
+                    case SDKMethod.onDatabaseOpened:
+                        {
+                            string username = jsonNode != null ? jsonNode["username"].Value : "";
+                            int code = jsonNode != null ? jsonNode["code"].AsInt : 0;
+                            string desc = jsonNode != null ? jsonNode["desc"].Value : "";
+                            it.OnDatabaseOpened(username, new Error(code, desc));
+                        }
+                        break;
                     default:
                         break;
                 }
@@ -371,6 +355,7 @@ namespace AgoraChat
             SDKClient.Instance.GroupManager.ClearDelegates();
             SDKClient.Instance.RoomManager.ClearDelegates();
             SDKClient.Instance.PresenceManager.ClearDelegates();
+            SDKClient.Instance.UserInfoManager.ClearDelegates();
             CWrapperNative.NativeCall(SDKMethod.client, "clearResource", null, "");
         }
     }

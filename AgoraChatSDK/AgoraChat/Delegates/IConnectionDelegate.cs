@@ -146,6 +146,49 @@
          * Occurs when the client finishes receiving offline messages from the server.
          */
         void OnOfflineMessageSyncFinish();
+
+        /**
+         * \~chinese
+         * 登录后自动数据同步开始回调。
+         *
+         * @param type 正在同步的数据类型（位掩码，详见 {@link DataSyncType}）。
+         *
+         * \~english
+         * Occurs when post-login data synchronization starts.
+         *
+         * @param type The data sync type flags. See {@link DataSyncType}.
+         */
+        void OnSyncDataStart(DataSyncType type);
+
+        /**
+         * \~chinese
+         * 登录后自动数据同步完成回调。
+         *
+         * @param type  完成同步的数据类型（位掩码，详见 {@link DataSyncType}）。
+         * @param error 同步结果错误对象；成功时 `error.Code == 0`。
+         *
+         * \~english
+         * Occurs when post-login data synchronization finishes.
+         *
+         * @param type  The data sync type flags. See {@link DataSyncType}.
+         * @param error The result error (`error.Code == 0` indicates success).
+         */
+        void OnSyncDataFinished(DataSyncType type, Error error);
+
+        /**
+         * \~chinese
+         * 登录后本地数据库打开完成时触发。
+         *
+         * @param username 数据库所属用户 ID。
+         * @param error    错误信息；打开成功时 `error.Code == 0`。
+         *
+         * \~english
+         * Occurs when the local database is opened after login.
+         *
+         * @param username The user ID that owns the opened database.
+         * @param error    The error info (`error.Code == 0` indicates success).
+         */
+        void OnDatabaseOpened(string username, Error error);
     }
 
 }

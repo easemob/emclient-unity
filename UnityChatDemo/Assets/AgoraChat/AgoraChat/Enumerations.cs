@@ -203,54 +203,6 @@ namespace AgoraChat
 
     /**
          * \~chinese
-         * 群组类型枚举。
-         *
-         * \~english
-         * The group styles.
-         */
-    public enum GroupStyle
-    {
-        /**
-         * \~chinese
-         * 私有群组，只允许群主邀请用户加入。
-         *
-         * \~english
-         * Private groups where only the group owner can invite users to join.
-         */
-        PrivateOnlyOwnerInvite,
-
-        /**
-         * \~chinese
-         * 私有群组，群成员可邀请用户加入。
-         *
-         * \~english
-         * Private groups where each group member can invite users to join.
-         */
-        PrivateMemberCanInvite,
-
-        /**
-         * \~chinese
-         * 公开群组，只允许群主邀请用户加入; 非群成员用户需发送入群申请，群主或群组管理员同意后才能入群。
-         *
-         * \~english
-         * Public groups where only the owner can invite users to join. 
-         * 
-         * A user can join a group only after getting approval from the group owner or admins.
-         */
-        PublicJoinNeedApproval,
-
-        /**
-         * \~chinese
-         * 公开群组，允许非群组成员加入，无需群主或管理员同意.
-         *
-         * \~english
-         * Public groups where a user can join a group without the approval from the group owner or admins.
-         */
-        PublicOpenJoin,
-    }
-
-    /**
-         * \~chinese
          *  聊天室成员枚举。
          *
          *  \~english
@@ -1038,6 +990,15 @@ namespace AgoraChat
 
         /**
          * \~chinese
+         * 群组属性在其他设备上被更新。
+         *
+         * \~english
+         * Group specification or options were updated on another device.
+         */
+        GROUP_UPDATED = 34,
+
+        /**
+         * \~chinese
          * 子区在其他设备上被创建。
          *
          * \~english
@@ -1160,7 +1121,25 @@ namespace AgoraChat
         * \~english
         * A conversation is muted or unmuated.
         */
-        CONVERSATION_MUTE_INFO_CHANGED = 64
+        CONVERSATION_MUTE_INFO_CHANGED = 64,
+
+        /**
+        * \~chinese
+        * 指定会话的未读消息数在其他设备上被清零。
+        *
+        * \~english
+        * The unread message count of a conversation was cleared on another device.
+        */
+        CONVERSATION_UNREAD_MESSAGECOUNT_CLEARED = 65,
+
+        /**
+        * \~chinese
+        * 所有会话的未读消息数在其他设备上被清零。
+        *
+        * \~english
+        * The unread message count of all conversations was cleared on another device.
+        */
+        ALL_CONVERSATION_UNREAD_MESSAGECOUNT_CLEARED = 66
     };
 
     public enum MessageReactionOperate
@@ -1213,5 +1192,138 @@ namespace AgoraChat
         MarkType17 = 17,
         MarkType18 = 18,
         MarkType19 = 19,
+    }
+
+    /**
+    * \~chinese
+    * SDK 连接状态枚举。
+    *
+    * \~english
+    * SDK connection state.
+    */
+    public enum ConnectionState
+    {
+        Disconnected = 0,
+        Connecting = 1,
+        Connected = 2
+    }
+
+    /**
+    * \~chinese
+    * 登录后自动同步数据类型（位掩码，可按位或组合）。
+    *
+    * \~english
+    * Data synchronization types after login (bitmask flags).
+    */
+    [Flags]
+    public enum DataSyncType
+    {
+        None = 0,
+        Conversations = 1 << 0,
+        Contacts = 1 << 1,
+        JoinedGroups = 1 << 2
+    }
+
+    /**
+    * \~chinese
+    * 消息附件下载类型枚举。
+    *
+    * \~english
+    * Message attachment download types.
+    */
+    public enum AttachmentDownloadType
+    {
+        Original = 0,
+        Big = 1,
+        Thumbnail = 2
+    }
+
+    /**
+    * \~chinese
+    * 图片类型枚举。
+    *
+    * \~english
+    * Image types.
+    */
+    public enum ImageType
+    {
+        Unknown = 0,
+        Original = 1,
+        Big = 2
+    }
+
+    /**
+    * \~chinese
+    * 服务端消息搜索关键词匹配模式。
+    *
+    * \~english
+    * Keyword list match type for server message search.
+    */
+    public enum KeywordListMatchType
+    {
+        AND = 0,
+        OR = 1
+    }
+
+    /**
+    * \~chinese
+    * 流式消息分片状态枚举。
+    *
+    * \~english
+    * Stream message chunk status.
+    */
+    public enum StreamStatus
+    {
+        Start = 0,
+        StartAndComplete = 1,
+        Progress = 2,
+        Complete = 3,
+        Error = 4
+    }
+
+    /**
+    * \~chinese
+    * 当前用户对某条消息的某个 Reaction V2 的本地已知状态。
+    *
+    * \~english
+    * Local known state of whether the current user has added a Reaction V2.
+    */
+    public enum OwnReactionStateV2
+    {
+        Unknown = 0,
+        Added = 1,
+        NotAdded = 2
+    }
+
+    /**
+    * \~chinese
+    * Reaction V2 操作类型。
+    *
+    * \~english
+    * Reaction V2 operation type.
+    */
+    public enum ReactionOperationV2
+    {
+        Add = 0,
+        Update = 1,
+        Remove = 2
+    }
+
+    /**
+    * \~chinese
+    * 更新群组选项的变更字段位掩码。
+    *
+    * \~english
+    * Bitmask flags for updating group options.
+    */
+    [Flags]
+    public enum GroupOptionChangeType
+    {
+        IsPublic = 1 << 0,
+        JoinApprovalRequired = 1 << 1,
+        AllowInvites = 1 << 2,
+        MaxUsers = 1 << 3,
+        InviteNeedConfirm = 1 << 4,
+        Extension = 1 << 5
     }
 }

@@ -4,6 +4,8 @@
 #include "message/emmessage.h"
 #include "emclient.h"
 #include "emchatmanager_interface.h"
+#include "emreactionmanager_interface.h"
+#include "emreactionv2manager_interface.h"
 
 #include "sdk_wrapper_internal.h"
 #include "tool.h"
@@ -17,6 +19,7 @@ static EMCallbackObserverHandle gCallbackObserverHandle;
 
 EMChatManagerListener* gChatManagerListener = nullptr;
 EMReactionManagerListener* gReactionManagerListener = nullptr;
+EMReactionV2ManagerListener* gReactionV2ManagerListener = nullptr;
 
 mutex msg_locker;
 map<string, EMMessagePtr> msg_ptr_map;
@@ -120,6 +123,11 @@ namespace sdk_wrapper {
             gReactionManagerListener = new ReactionManagerListener();
             CLIENT->getReactionManager().addListener(gReactionManagerListener);
         }
+
+        if (nullptr == gReactionV2ManagerListener) {
+            gReactionV2ManagerListener = new ReactionV2ManagerListener();
+            CLIENT->getReactionV2Manager().addListener(gReactionV2ManagerListener);
+        }
 	}
 
     SDK_WRAPPER_API void SDK_WRAPPER_CALL ChatManager_RemoveListener()
@@ -127,6 +135,7 @@ namespace sdk_wrapper {
         if (!CheckClientInitOrNot(nullptr)) return;
 
         CLIENT->getChatManager().clearListeners();
+        CLIENT->getReactionV2Manager().clearListeners();
         if (nullptr != gChatManagerListener) {
             delete gChatManagerListener;
             gChatManagerListener = nullptr;
@@ -134,6 +143,10 @@ namespace sdk_wrapper {
         if (nullptr != gReactionManagerListener) {
             delete gReactionManagerListener;
             gReactionManagerListener = nullptr;
+        }
+        if (nullptr != gReactionV2ManagerListener) {
+            delete gReactionV2ManagerListener;
+            gReactionV2ManagerListener = nullptr;
         }
     }
 
@@ -621,10 +634,10 @@ namespace sdk_wrapper {
 
         bool ret = true;
 
-        EMError error;
-        CLIENT->getChatManager().markAllConversationsAsRead(error);
+        EMErrorPtr error(new EMError());
+        CLIENT->getChatManager().clearAllConversationUnreadMessageCount(error);
 
-        if (error.mErrorCode != EMError::EM_NO_ERROR) ret = false;
+        if (error && error->mErrorCode != EMError::EM_NO_ERROR) ret = false;
 
         JSON_STARTOBJ
         writer.Key("ret");
@@ -788,14 +801,14 @@ namespace sdk_wrapper {
         string conv_id = GetJsonValue_String(d, "convId", "");
 
         thread t([=]() {
-            EMError error;
-            CLIENT->getChatManager().sendReadAckForConversation(conv_id, error);
-            if (EMError::EM_NO_ERROR == error.mErrorCode) {
+            EMErrorPtr error(new EMError());
+            CLIENT->getChatManager().clearConversationUnreadMessageCount(conv_id, error);
+            if (!error || EMError::EM_NO_ERROR == error->mErrorCode) {
                 string call_back_jstr = MyJson::ToJsonWithSuccess(local_cbid.c_str());
                 CallBack(local_cbid.c_str(), call_back_jstr.c_str());
             }
             else {
-                string call_back_jstr = MyJson::ToJsonWithError(local_cbid.c_str(), error.mErrorCode, error.mDescription.c_str());
+                string call_back_jstr = MyJson::ToJsonWithError(local_cbid.c_str(), error->mErrorCode, error->mDescription.c_str());
                 CallBack(local_cbid.c_str(), call_back_jstr.c_str());
             }
          });
@@ -823,10 +836,16 @@ namespace sdk_wrapper {
                 return;
             }
 
-            CLIENT->getChatManager().sendReadAckForMessage(messagePtr);
-
-            string call_back_jstr = MyJson::ToJsonWithSuccess(local_cbid.c_str());
-            CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            EMErrorPtr error(new EMError());
+            EMMessageList msgList{ messagePtr };
+            CLIENT->getChatManager().sendMessageReadReceipts(msgList, error);
+            if (!error || EMError::EM_NO_ERROR == error->mErrorCode) {
+                string call_back_jstr = MyJson::ToJsonWithSuccess(local_cbid.c_str());
+                CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            } else {
+                string call_back_jstr = MyJson::ToJsonWithError(local_cbid.c_str(), error->mErrorCode, error->mDescription.c_str());
+                CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            }
          });
         t.detach();
 
@@ -841,10 +860,8 @@ namespace sdk_wrapper {
 
         Document d; d.Parse(jstr);
         string msg_id = GetJsonValue_String(d, "msgId", "");
-        string content = GetJsonValue_String(d, "content", "");
 
         thread t([=]() {
-            EMError error;
             EMMessagePtr messagePtr = CLIENT->getChatManager().getMessage(msg_id);
             if (nullptr == messagePtr) {
                 EMError error(EMError::MESSAGE_INVALID);
@@ -852,9 +869,16 @@ namespace sdk_wrapper {
                 CallBack(local_cbid.c_str(), call_back_jstr.c_str());
                 return;
             }
-            CLIENT->getChatManager().sendReadAckForGroupMessage(messagePtr, content);
-            string call_back_jstr = MyJson::ToJsonWithSuccess(local_cbid.c_str());
-            CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            EMErrorPtr error(new EMError());
+            EMMessageList msgList{ messagePtr };
+            CLIENT->getChatManager().sendMessageReadReceipts(msgList, error);
+            if (!error || EMError::EM_NO_ERROR == error->mErrorCode) {
+                string call_back_jstr = MyJson::ToJsonWithSuccess(local_cbid.c_str());
+                CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            } else {
+                string call_back_jstr = MyJson::ToJsonWithError(local_cbid.c_str(), error->mErrorCode, error->mDescription.c_str());
+                CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            }
          });
         t.detach();
 
@@ -1843,6 +1867,501 @@ namespace sdk_wrapper {
         return nullptr;
     }
 
+    SDK_WRAPPER_API const char* SDK_WRAPPER_CALL ChatManager_SendMessageReadReceipts(const char* jstr, const char* cbid, char* buf)
+    {
+        if (!CheckClientInitOrNot(cbid)) return nullptr;
+        string local_cbid = cbid ? cbid : "";
+        Document d; d.Parse(jstr);
+        vector<string> msgIds;
+        if (d.HasMember("msgIds") && d["msgIds"].IsArray()) {
+            msgIds = MyJson::FromJsonObjectToVector(d["msgIds"]);
+        }
+        thread t([=]() {
+            EMMessageList msgs;
+            for (const auto& id : msgIds) {
+                EMMessagePtr m = CLIENT->getChatManager().getMessage(id);
+                if (m) msgs.push_back(m);
+            }
+            EMErrorPtr error(new EMError());
+            CLIENT->getChatManager().sendMessageReadReceipts(msgs, error);
+            if (!error || error->mErrorCode == EMError::EM_NO_ERROR) {
+                string call_back_jstr = MyJson::ToJsonWithSuccess(local_cbid.c_str());
+                CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            } else {
+                string call_back_jstr = MyJson::ToJsonWithError(local_cbid.c_str(), error->mErrorCode, error->mDescription.c_str());
+                CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            }
+        });
+        t.detach();
+        return nullptr;
+    }
+
+    SDK_WRAPPER_API const char* SDK_WRAPPER_CALL ChatManager_ClearConversationUnreadMessageCount(const char* jstr, const char* cbid, char* buf)
+    {
+        if (!CheckClientInitOrNot(cbid)) return nullptr;
+        string local_cbid = cbid ? cbid : "";
+        Document d; d.Parse(jstr);
+        string conv_id = GetJsonValue_String(d, "convId", "");
+        thread t([=]() {
+            EMErrorPtr error(new EMError());
+            CLIENT->getChatManager().clearConversationUnreadMessageCount(conv_id, error);
+            if (!error || error->mErrorCode == EMError::EM_NO_ERROR) {
+                string call_back_jstr = MyJson::ToJsonWithSuccess(local_cbid.c_str());
+                CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            } else {
+                string call_back_jstr = MyJson::ToJsonWithError(local_cbid.c_str(), error->mErrorCode, error->mDescription.c_str());
+                CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            }
+        });
+        t.detach();
+        return nullptr;
+    }
+
+    SDK_WRAPPER_API const char* SDK_WRAPPER_CALL ChatManager_ClearAllConversationUnreadMessageCount(const char* jstr, const char* cbid, char* buf)
+    {
+        if (!CheckClientInitOrNot(cbid)) return nullptr;
+        string local_cbid = cbid ? cbid : "";
+        thread t([=]() {
+            EMErrorPtr error(new EMError());
+            CLIENT->getChatManager().clearAllConversationUnreadMessageCount(error);
+            if (!error || error->mErrorCode == EMError::EM_NO_ERROR) {
+                string call_back_jstr = MyJson::ToJsonWithSuccess(local_cbid.c_str());
+                CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            } else {
+                string call_back_jstr = MyJson::ToJsonWithError(local_cbid.c_str(), error->mErrorCode, error->mDescription.c_str());
+                CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            }
+        });
+        t.detach();
+        return nullptr;
+    }
+
+    SDK_WRAPPER_API const char* SDK_WRAPPER_CALL ChatManager_GetGroupMessageReadReceipts(const char* jstr, const char* cbid, char* buf)
+    {
+        if (!CheckClientInitOrNot(cbid)) return nullptr;
+        string local_cbid = cbid ? cbid : "";
+        Document d; d.Parse(jstr);
+        vector<string> msgIds;
+        if (d.HasMember("msgIds") && d["msgIds"].IsArray()) {
+            msgIds = MyJson::FromJsonObjectToVector(d["msgIds"]);
+        }
+        thread t([=]() {
+            EMMessageList msgs;
+            for (const auto& id : msgIds) {
+                EMMessagePtr m = CLIENT->getChatManager().getMessage(id);
+                if (m) msgs.push_back(m);
+            }
+            EMErrorPtr error(new EMError());
+            EMMessageReceiptList receipts = CLIENT->getChatManager().getGroupMessageReadReceipts(msgs, error);
+            if (!error || error->mErrorCode == EMError::EM_NO_ERROR) {
+                string json = MessageReceipt::ToJson(receipts);
+                string call_back_jstr = MyJson::ToJsonWithSuccessResult(local_cbid.c_str(), json.c_str());
+                CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            } else {
+                string call_back_jstr = MyJson::ToJsonWithError(local_cbid.c_str(), error->mErrorCode, error->mDescription.c_str());
+                CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            }
+        });
+        t.detach();
+        return nullptr;
+    }
+
+    SDK_WRAPPER_API const char* SDK_WRAPPER_CALL ChatManager_DownloadMessageAttachment(const char* jstr, const char* cbid, char* buf)
+    {
+        if (!CheckClientInitOrNot(cbid)) return nullptr;
+        string local_cbid = cbid ? cbid : "";
+        Document d; d.Parse(jstr);
+        string msg_id = GetJsonValue_String(d, "msgId", "");
+        int download_type = GetJsonValue_Int(d, "downloadType", 0);
+        EMMessagePtr messagePtr = CLIENT->getChatManager().getMessage(msg_id);
+        if (nullptr == messagePtr) {
+            EMError error(EMError::MESSAGE_INVALID);
+            string call_back_jstr = MyJson::ToJsonWithError(local_cbid.c_str(), error.mErrorCode, error.mDescription.c_str());
+            CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            return nullptr;
+        }
+        EMCallbackPtr callbackPtr(new EMCallback(gCallbackObserverHandle,
+            [=]() -> bool {
+                string call_back_jstr = MyJson::ToJsonWithSuccess(local_cbid.c_str());
+                CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+                return true;
+            },
+            [=](const easemob::EMErrorPtr error) -> bool {
+                string call_back_jstr = MyJson::ToJsonWithError(local_cbid.c_str(), error->mErrorCode, error->mDescription.c_str());
+                CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+                return true;
+            },
+            [=](int progress) {
+                string call_back_jstr = MyJson::ToJsonWithProcess(local_cbid.c_str(), progress);
+                CallBackProgress(local_cbid.c_str(), call_back_jstr.c_str());
+            }));
+        CLIENT->getChatManager().downloadMessageAttachment(
+            messagePtr,
+            static_cast<EMChatManagerInterface::AttachmentDownloadType>(download_type),
+            callbackPtr);
+        return nullptr;
+    }
+
+    SDK_WRAPPER_API const char* SDK_WRAPPER_CALL ChatManager_GetConversationsFromDB(const char* jstr, const char* cbid, char* buf)
+    {
+        if (!CheckClientInitOrNot(cbid)) return nullptr;
+        string local_cbid = cbid ? cbid : "";
+        Document d; d.Parse(jstr);
+        string cursor = GetJsonValue_String(d, "cursor", "");
+        int count = GetJsonValue_Int(d, "count", 20);
+        thread t([=]() {
+            EMError error;
+            EMCursorResultRaw<EMConversationPtr> res = CLIENT->getChatManager().getConversationsFromDB(cursor, count, error);
+            if (EMError::EM_NO_ERROR == error.mErrorCode) {
+                string json = CursorResult::ToJson(res.nextPageCursor(), res.result());
+                string call_back_jstr = MyJson::ToJsonWithSuccessResult(local_cbid.c_str(), json.c_str());
+                CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            } else {
+                string call_back_jstr = MyJson::ToJsonWithError(local_cbid.c_str(), error.mErrorCode, error.mDescription.c_str());
+                CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            }
+        });
+        t.detach();
+        return nullptr;
+    }
+
+    SDK_WRAPPER_API const char* SDK_WRAPPER_CALL ChatManager_VoiceMessageToText(const char* jstr, const char* cbid, char* buf)
+    {
+        if (!CheckClientInitOrNot(cbid)) return nullptr;
+        string local_cbid = cbid ? cbid : "";
+        Document d; d.Parse(jstr);
+        string msg_id = GetJsonValue_String(d, "msgId", "");
+        thread t([=]() {
+            EMMessagePtr messagePtr = CLIENT->getChatManager().getMessage(msg_id);
+            if (nullptr == messagePtr) {
+                EMError error(EMError::MESSAGE_INVALID);
+                string call_back_jstr = MyJson::ToJsonWithError(local_cbid.c_str(), error.mErrorCode, error.mDescription.c_str());
+                CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+                return;
+            }
+            string text;
+            EMErrorPtr error = CLIENT->getChatManager().voiceMessageToText(messagePtr, text);
+            if (!error || EMError::EM_NO_ERROR == error->mErrorCode) {
+                JSON_STARTOBJ
+                writer.Key("ret");
+                writer.String(text.c_str());
+                JSON_ENDOBJ
+                string json = s.GetString();
+                string call_back_jstr = MyJson::ToJsonWithSuccessResult(local_cbid.c_str(), json.c_str());
+                CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            } else {
+                string call_back_jstr = MyJson::ToJsonWithError(local_cbid.c_str(), error->mErrorCode, error->mDescription.c_str());
+                CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            }
+        });
+        t.detach();
+        return nullptr;
+    }
+
+    SDK_WRAPPER_API const char* SDK_WRAPPER_CALL ChatManager_VoiceFileToText(const char* jstr, const char* cbid, char* buf)
+    {
+        if (!CheckClientInitOrNot(cbid)) return nullptr;
+        string local_cbid = cbid ? cbid : "";
+        Document d; d.Parse(jstr);
+        string file_path = GetJsonValue_String(d, "filePath", "");
+        bool has_audio_params = d.HasMember("audioParams") && d["audioParams"].IsObject();
+        EMAudioParams audio_params;
+        if (has_audio_params) {
+            const Value& ap = d["audioParams"];
+            if (ap.HasMember("format") && ap["format"].IsString()) {
+                audio_params.format = ap["format"].GetString();
+            }
+            if (ap.HasMember("sampleRate") && ap["sampleRate"].IsInt()) {
+                audio_params.sampleRate = ap["sampleRate"].GetInt();
+            }
+            if (ap.HasMember("bitsPerSample") && ap["bitsPerSample"].IsInt()) {
+                audio_params.bitsPerSample = ap["bitsPerSample"].GetInt();
+            }
+            if (ap.HasMember("channels") && ap["channels"].IsInt()) {
+                audio_params.channels = ap["channels"].GetInt();
+            }
+        }
+        thread t([=]() {
+            string text;
+            EMErrorPtr error = CLIENT->getChatManager().voiceFileToText(file_path, has_audio_params ? &audio_params : nullptr, text);
+            if (!error || EMError::EM_NO_ERROR == error->mErrorCode) {
+                JSON_STARTOBJ
+                writer.Key("ret");
+                writer.String(text.c_str());
+                JSON_ENDOBJ
+                string json = s.GetString();
+                string call_back_jstr = MyJson::ToJsonWithSuccessResult(local_cbid.c_str(), json.c_str());
+                CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            } else {
+                string call_back_jstr = MyJson::ToJsonWithError(local_cbid.c_str(), error->mErrorCode, error->mDescription.c_str());
+                CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            }
+        });
+        t.detach();
+        return nullptr;
+    }
+
+    SDK_WRAPPER_API const char* SDK_WRAPPER_CALL ChatManager_SearchServerMessages(const char* jstr, const char* cbid, char* buf)
+    {
+        if (!CheckClientInitOrNot(cbid)) return nullptr;
+        string local_cbid = cbid ? cbid : "";
+        Document d; d.Parse(jstr);
+        int page_size = GetJsonValue_Int(d, "pageSize", 20);
+        int page_num = GetJsonValue_Int(d, "pageNum", 1);
+        EMMessageSearchOptionPtr opt = d.HasMember("option")
+            ? SearchServerMessage::FromJsonObjectToOption(d["option"])
+            : std::make_shared<EMMessageSearchOption>();
+        thread t([=]() {
+            EMError error;
+            EMPageResultRaw<EMSearchServerMessageResultPtr> res = CLIENT->getChatManager().searchServerMessages(opt, page_size, page_num, error);
+            if (EMError::EM_NO_ERROR == error.mErrorCode) {
+                string json = SearchServerMessage::ToJson((int)res.count(), res.result());
+                string call_back_jstr = MyJson::ToJsonWithSuccessResult(local_cbid.c_str(), json.c_str());
+                CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            } else {
+                string call_back_jstr = MyJson::ToJsonWithError(local_cbid.c_str(), error.mErrorCode, error.mDescription.c_str());
+                CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            }
+        });
+        t.detach();
+        return nullptr;
+    }
+
+    SDK_WRAPPER_API const char* SDK_WRAPPER_CALL ChatManager_CleanConversationsMemoryCache(const char* jstr, const char* cbid, char* buf)
+    {
+        if (!CheckClientInitOrNot(nullptr)) return nullptr;
+        CLIENT->getChatManager().releaseConversationsCache();
+        return nullptr;
+    }
+
+    SDK_WRAPPER_API const char* SDK_WRAPPER_CALL ChatManager_DeleteConversations(const char* jstr, const char* cbid, char* buf)
+    {
+        if (!CheckClientInitOrNot(cbid)) return nullptr;
+        string local_cbid = cbid ? cbid : "";
+        Document d; d.Parse(jstr);
+        vector<string> convIds;
+        if (d.HasMember("convIds") && d["convIds"].IsArray()) {
+            convIds = MyJson::FromJsonObjectToVector(d["convIds"]);
+        }
+        bool is_delete_messages = GetJsonValue_Bool(d, "isDeleteMessages", true);
+        thread t([=]() {
+            EMConversationList convList;
+            EMConversationList allConvs = CLIENT->getChatManager().loadAllConversationsFromDB();
+            for (const auto& cid : convIds) {
+                for (const auto& c : allConvs) {
+                    if (c && c->conversationId() == cid) {
+                        convList.push_back(c);
+                        break;
+                    }
+                }
+            }
+            if (!convList.empty()) {
+                CLIENT->getChatManager().removeConversations(convList, is_delete_messages);
+            }
+            if (!local_cbid.empty()) {
+                string call_back_jstr = MyJson::ToJsonWithSuccess(local_cbid.c_str());
+                CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            }
+        });
+        t.detach();
+        return nullptr;
+    }
+
+    SDK_WRAPPER_API const char* SDK_WRAPPER_CALL ChatManager_AddReactionV2(const char* jstr, const char* cbid, char* buf)
+    {
+        if (!CheckClientInitOrNot(cbid)) return nullptr;
+        string local_cbid = cbid ? cbid : "";
+        Document d; d.Parse(jstr);
+        string msg_id = GetJsonValue_String(d, "msgId", "");
+        EMReactionInputV2 input = d.HasMember("input") ? ReactionV2::FromJsonToInput(d["input"]) : ReactionV2::FromJsonToInput(d);
+        EMAddReactionOptionV2 option = d.HasMember("option") ? ReactionV2::FromJsonToOption(d["option"]) : EMAddReactionOptionV2();
+        thread t([=]() {
+            EMError error;
+            CLIENT->getReactionV2Manager().addReaction(msg_id, input, option, error);
+            if (EMError::EM_NO_ERROR == error.mErrorCode) {
+                string call_back_jstr = MyJson::ToJsonWithSuccess(local_cbid.c_str());
+                CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            } else {
+                string call_back_jstr = MyJson::ToJsonWithError(local_cbid.c_str(), error.mErrorCode, error.mDescription.c_str());
+                CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            }
+        });
+        t.detach();
+        return nullptr;
+    }
+
+    SDK_WRAPPER_API const char* SDK_WRAPPER_CALL ChatManager_UpdateReactionV2(const char* jstr, const char* cbid, char* buf)
+    {
+        if (!CheckClientInitOrNot(cbid)) return nullptr;
+        string local_cbid = cbid ? cbid : "";
+        Document d; d.Parse(jstr);
+        string msg_id = GetJsonValue_String(d, "msgId", "");
+        EMReactionUpdateV2 update = d.HasMember("update") ? ReactionV2::FromJsonToUpdate(d["update"]) : ReactionV2::FromJsonToUpdate(d);
+        thread t([=]() {
+            EMError error;
+            EMMessageReactionDetailV2Ptr detail = CLIENT->getReactionV2Manager().updateReaction(msg_id, update, error);
+            if (EMError::EM_NO_ERROR == error.mErrorCode) {
+                string json = ReactionV2::ToJson(detail);
+                string call_back_jstr = MyJson::ToJsonWithSuccessResult(local_cbid.c_str(), json.c_str());
+                CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            } else {
+                string call_back_jstr = MyJson::ToJsonWithError(local_cbid.c_str(), error.mErrorCode, error.mDescription.c_str());
+                CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            }
+        });
+        t.detach();
+        return nullptr;
+    }
+
+    SDK_WRAPPER_API const char* SDK_WRAPPER_CALL ChatManager_RemoveReactionV2(const char* jstr, const char* cbid, char* buf)
+    {
+        if (!CheckClientInitOrNot(cbid)) return nullptr;
+        string local_cbid = cbid ? cbid : "";
+        Document d; d.Parse(jstr);
+        string msg_id = GetJsonValue_String(d, "msgId", "");
+        string reaction = GetJsonValue_String(d, "reaction", "");
+        thread t([=]() {
+            EMError error;
+            EMMessageReactionDetailV2Ptr detail = CLIENT->getReactionV2Manager().removeReaction(msg_id, reaction, error);
+            if (EMError::EM_NO_ERROR == error.mErrorCode) {
+                string json = ReactionV2::ToJson(detail);
+                string call_back_jstr = MyJson::ToJsonWithSuccessResult(local_cbid.c_str(), json.c_str());
+                CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            } else {
+                string call_back_jstr = MyJson::ToJsonWithError(local_cbid.c_str(), error.mErrorCode, error.mDescription.c_str());
+                CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            }
+        });
+        t.detach();
+        return nullptr;
+    }
+
+    SDK_WRAPPER_API const char* SDK_WRAPPER_CALL ChatManager_FetchReactionListV2(const char* jstr, const char* cbid, char* buf)
+    {
+        if (!CheckClientInitOrNot(cbid)) return nullptr;
+        string local_cbid = cbid ? cbid : "";
+        Document d; d.Parse(jstr);
+        vector<string> msgIds;
+        if (d.HasMember("msgIds") && d["msgIds"].IsArray()) {
+            msgIds = MyJson::FromJsonObjectToVector(d["msgIds"]);
+        }
+        thread t([=]() {
+            EMError error;
+            auto res = CLIENT->getReactionV2Manager().fetchReactionList(msgIds, error);
+            if (EMError::EM_NO_ERROR == error.mErrorCode) {
+                string json = ReactionV2::ToJson(res);
+                string call_back_jstr = MyJson::ToJsonWithSuccessResult(local_cbid.c_str(), json.c_str());
+                CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            } else {
+                string call_back_jstr = MyJson::ToJsonWithError(local_cbid.c_str(), error.mErrorCode, error.mDescription.c_str());
+                CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            }
+        });
+        t.detach();
+        return nullptr;
+    }
+
+    SDK_WRAPPER_API const char* SDK_WRAPPER_CALL ChatManager_FetchReactionLatestUsersV2(const char* jstr, const char* cbid, char* buf)
+    {
+        if (!CheckClientInitOrNot(cbid)) return nullptr;
+        string local_cbid = cbid ? cbid : "";
+        Document d; d.Parse(jstr);
+        vector<string> msgIds;
+        if (d.HasMember("msgIds") && d["msgIds"].IsArray()) {
+            msgIds = MyJson::FromJsonObjectToVector(d["msgIds"]);
+        }
+        thread t([=]() {
+            EMError error;
+            auto res = CLIENT->getReactionV2Manager().fetchLatestUsers(msgIds, error);
+            if (EMError::EM_NO_ERROR == error.mErrorCode) {
+                string json = ReactionV2::ToJson(res);
+                string call_back_jstr = MyJson::ToJsonWithSuccessResult(local_cbid.c_str(), json.c_str());
+                CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            } else {
+                string call_back_jstr = MyJson::ToJsonWithError(local_cbid.c_str(), error.mErrorCode, error.mDescription.c_str());
+                CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            }
+        });
+        t.detach();
+        return nullptr;
+    }
+
+    SDK_WRAPPER_API const char* SDK_WRAPPER_CALL ChatManager_FetchReactionDetailV2(const char* jstr, const char* cbid, char* buf)
+    {
+        if (!CheckClientInitOrNot(cbid)) return nullptr;
+        string local_cbid = cbid ? cbid : "";
+        Document d; d.Parse(jstr);
+        string msg_id = GetJsonValue_String(d, "msgId", "");
+        string reaction = GetJsonValue_String(d, "reaction", "");
+        string cursor = GetJsonValue_String(d, "cursor", "");
+        int page_size = GetJsonValue_Int(d, "pageSize", 20);
+        thread t([=]() {
+            EMError error;
+            string nextCursor;
+            auto details = CLIENT->getReactionV2Manager().fetchReactionDetail(msg_id, reaction, cursor, page_size, nextCursor, error);
+            if (EMError::EM_NO_ERROR == error.mErrorCode) {
+                string json = ReactionV2::ToJsonCursor(nextCursor, details);
+                string call_back_jstr = MyJson::ToJsonWithSuccessResult(local_cbid.c_str(), json.c_str());
+                CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            } else {
+                string call_back_jstr = MyJson::ToJsonWithError(local_cbid.c_str(), error.mErrorCode, error.mDescription.c_str());
+                CallBack(local_cbid.c_str(), call_back_jstr.c_str());
+            }
+        });
+        t.detach();
+        return nullptr;
+    }
+
+    SDK_WRAPPER_API const char* SDK_WRAPPER_CALL ChatManager_GetLocalReactionSummaryV2(const char* jstr, const char* cbid, char* buf)
+    {
+        if (!CheckClientInitOrNot(nullptr)) return nullptr;
+        Document d; d.Parse(jstr);
+        string msg_id = GetJsonValue_String(d, "msgId", "");
+        EMMessageReactionSummaryV2Ptr summary = CLIENT->getReactionV2Manager().getLocalSummary(msg_id);
+        JSON_STARTOBJ
+        if (summary) {
+            writer.Key("ret");
+            ReactionV2::ToJsonObject(writer, summary);
+        }
+        JSON_ENDOBJ
+        string json = s.GetString();
+        return CopyToPointer(json);
+    }
+
+    SDK_WRAPPER_API const char* SDK_WRAPPER_CALL ChatManager_GetLocalOwnReactionsV2(const char* jstr, const char* cbid, char* buf)
+    {
+        if (!CheckClientInitOrNot(nullptr)) return nullptr;
+        Document d; d.Parse(jstr);
+        string msg_id = GetJsonValue_String(d, "msgId", "");
+        vector<string> own;
+        bool known = CLIENT->getReactionV2Manager().getLocalOwnReactions(msg_id, own);
+        JSON_STARTOBJ
+        writer.Key("known");
+        writer.Bool(known);
+        if (known) {
+            writer.Key("ret");
+            MyJson::ToJsonObject(writer, own);
+        }
+        JSON_ENDOBJ
+        string json = s.GetString();
+        return CopyToPointer(json);
+    }
+
+    SDK_WRAPPER_API const char* SDK_WRAPPER_CALL ChatManager_GetOwnReactionStateV2(const char* jstr, const char* cbid, char* buf)
+    {
+        if (!CheckClientInitOrNot(nullptr)) return nullptr;
+        Document d; d.Parse(jstr);
+        string msg_id = GetJsonValue_String(d, "msgId", "");
+        string reaction = GetJsonValue_String(d, "reaction", "");
+        EMOwnReactionStateV2 state = CLIENT->getReactionV2Manager().getOwnReactionState(msg_id, reaction);
+        JSON_STARTOBJ
+        writer.Key("ret");
+        writer.Int(static_cast<int>(state));
+        JSON_ENDOBJ
+        string json = s.GetString();
+        return CopyToPointer(json);
+    }
+
     SDK_WRAPPER_API const char* SDK_WRAPPER_CALL ChatManager_RunDelegateTester(const char* jstr, const char* cbid = nullptr, char* buf = nullptr)
     {
         if (nullptr != gChatManagerListener) {
@@ -1855,7 +2374,7 @@ namespace sdk_wrapper {
 
             gChatManagerListener->onReceiveMessages(msg_list);
             gChatManagerListener->onReceiveCmdMessages(msg_list);
-            gChatManagerListener->onReceiveHasReadAcks(msg_list);
+            gChatManagerListener->onMessageReceipts(msg_list);
             gChatManagerListener->onReceiveHasDeliveredAcks(msg_list);
 
             std::vector<EMChatManagerListener::EMRecallMessage> recallVec;
@@ -1863,24 +2382,10 @@ namespace sdk_wrapper {
             recallVec.push_back(tuple);
             gChatManagerListener->onReceiveRecallMessages(recallVec);
 
-            gChatManagerListener->onUpdateGroupAcks();
-
-            EMGroupReadAckList acklist;
-            EMGroupReadAckPtr ackptr(new EMGroupReadAck());
-            ackptr->meta_id = "meta_id";
-            ackptr->msgPtr = msg;
-            ackptr->from = "from";
-            ackptr->content = "content";
-            ackptr->count = 123;
-            ackptr->timestamp = 123456;
-            acklist.push_back(ackptr);
-            gChatManagerListener->onReceiveReadAcksForGroupMessage(acklist);
-
             EMError error;
             EMConversationList conversationList = CLIENT->getChatManager().getConversationsFromServer(error);
 
             gChatManagerListener->onUpdateConversationList(conversationList);
-            gChatManagerListener->onReceiveReadAckForConversation("fromUsername", "toUsername");
             gChatManagerListener->onMessageIdChanged("user", "oldMsgId", "newMsgId");
             gChatManagerListener->onMessagePinChanged("msgId", "convId", true, "me", 1712802152000);
         }

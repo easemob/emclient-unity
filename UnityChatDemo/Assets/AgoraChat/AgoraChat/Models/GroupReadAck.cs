@@ -45,19 +45,6 @@ namespace AgoraChat
 
         /**
          * \~chinese
-         * 已读回执扩展内容。
-         * 
-         * 已读回执扩展为发送已读回执方法 {@link XXX} 中第三个参数传入的内容。
-         *
-         * \~english
-         * The extension information of a read receipt.
-         * 
-         * The read receipt extension is passed as the third parameter in ({@link XXX}) that is the method of sending the read receipt.
-         */
-        public string Content { get; internal set; }
-
-        /**
-         * \~chinese
          * 发送的已读回执的数量。
          *
          * \~english
@@ -74,6 +61,15 @@ namespace AgoraChat
          */
         public long Timestamp { get; internal set; }
 
+        /**
+         * \~chinese
+         * 发送已读回执的群成员详细信息（5.x 包含头像、昵称、群名片等）。
+         *
+         * \~english
+         * Detailed member info of the user who sent the read receipt (5.x).
+         */
+        public GroupMemberInfo FromMember { get; internal set; }
+
         [Preserve]
         internal GroupReadAck() { }
 
@@ -88,9 +84,12 @@ namespace AgoraChat
             AckId = jsonObject["ackId"];
             MsgId = jsonObject["msgId"];
             From = jsonObject["from"];
-            Content = jsonObject["content"];
             Count = jsonObject["count"];
             Timestamp = (long)jsonObject["timestamp"].AsDouble;
+            if (!jsonObject["fromMember"].IsNull && jsonObject["fromMember"].IsObject)
+            {
+                FromMember = ModelHelper.CreateWithJsonObject<GroupMemberInfo>(jsonObject["fromMember"]);
+            }
         }
 
         internal override JSONObject ToJsonObject()
@@ -99,7 +98,6 @@ namespace AgoraChat
             jo.AddWithoutNull("ackId", AckId);
             jo.AddWithoutNull("msgId", MsgId);
             jo.AddWithoutNull("from", From);
-            jo.AddWithoutNull("content", Content);
             jo.AddWithoutNull("count", Count);
             jo.AddWithoutNull("timestamp", Timestamp);
             return jo;

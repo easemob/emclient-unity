@@ -40,6 +40,14 @@
     <Compile Include="Models\FetchServerMessagesOption.cs" />
     <Compile Include="Models\PinnedInfo.cs" />
     <Compile Include="Models\RecallMessageInfo.cs" />
+    <Compile Include="Models\SenderInfo.cs" />
+    <Compile Include="Models\StreamChunk.cs" />
+    <Compile Include="Models\AudioParams.cs" />
+    <Compile Include="Models\MessageSearchOption.cs" />
+    <Compile Include="Models\SearchServerMessageResult.cs" />
+    <Compile Include="Models\MessageReceipt.cs" />
+    <Compile Include="Models\ReactionV2Models.cs" />
+    <Compile Include="Models\GroupMemberInfo.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Enumerations.cs" />
     <Compile Include="SDKClient.cs" />
@@ -90,6 +98,7 @@
     <Compile Include="Delegates\IMultiDeviceDelegate.cs" />
     <Compile Include="Delegates\IPresenceManagerDelegate.cs" />
     <Compile Include="Delegates\IRoomManagerDelegate.cs" />
+    <Compile Include="Delegates\IUserInfoManagerDelegate.cs" />
     <Compile Include="Managers\BaseManager.cs" />
     <Compile Include="Helper\SDKMethod.cs" />
     <Compile Include="Helper\UnityHelper.cs" />

@@ -455,15 +455,11 @@ namespace sdk_wrapper {
     {
         if (!CheckClientInitOrNot(cbid)) return nullptr;
 
-        string local_cbid = cbid;
-
         Document d; d.Parse(jstr);
         string conv_id = GetJsonValue_String(d, "convId", "");
-        int int_type = GetJsonValue_Int(d, "convType", 0);
-        EMConversation::EMConversationType type = Conversation::ConversationTypeFromInt(int_type);
 
-        EMConversationPtr conversationPtr = CLIENT->getChatManager().conversationWithType(conv_id, type, true);
-        conversationPtr->markAllMessagesAsRead(true);
+        EMErrorPtr error(new EMError());
+        CLIENT->getChatManager().clearConversationUnreadMessageCount(conv_id, error);
 
         return nullptr;
     }
@@ -472,17 +468,11 @@ namespace sdk_wrapper {
     {
         if (!CheckClientInitOrNot(cbid)) return nullptr;
 
-        string local_cbid = cbid;
-
-        Document d; d.Parse(jstr);
-        string conv_id = GetJsonValue_String(d, "convId", "");
-        int int_type = GetJsonValue_Int(d, "convType", 0);
-        EMConversation::EMConversationType type = Conversation::ConversationTypeFromInt(int_type);
-        string msg_id = GetJsonValue_String(d, "msgId", "");
-
-        EMConversationPtr conversationPtr = CLIENT->getChatManager().conversationWithType(conv_id, type, true);
-        conversationPtr->markMessageAsRead(msg_id,true);
-
+        // 5.x C++ Core removed single-message local mark read; return OPERATION_UNSUPPORTED if callback provided.
+        if (cbid != nullptr && cbid[0] != '\0') {
+            string call_back_jstr = MyJson::ToJsonWithError(cbid, EMError::OPERATION_UNSUPPORTED, "markMessageAsRead is unsupported in 5.x");
+            CallBack(cbid, call_back_jstr.c_str());
+        }
         return nullptr;
     }
 
@@ -685,6 +675,23 @@ namespace sdk_wrapper {
         MyJson::ToJsonObject(writer, marks);
         JSON_ENDOBJ
 
+        string json = s.GetString();
+        return CopyToPointer(json);
+    }
+
+    SDK_WRAPPER_API const char* SDK_WRAPPER_CALL ConversationManager_GetReadTimestamp(const char* jstr, const char* cbid, char* buf)
+    {
+        if (!CheckClientInitOrNot(nullptr)) return nullptr;
+        Document d; d.Parse(jstr);
+        string conv_id = GetJsonValue_String(d, "convId", "");
+        int int_type = GetJsonValue_Int(d, "convType", 0);
+        EMConversation::EMConversationType type = Conversation::ConversationTypeFromInt(int_type);
+        EMConversationPtr conversation = CLIENT->getChatManager().conversationWithType(conv_id, type, true);
+        int64_t ts = conversation ? conversation->getReadTimestamp() : 0;
+        JSON_STARTOBJ
+        writer.Key("ret");
+        writer.Int64(ts);
+        JSON_ENDOBJ
         string json = s.GetString();
         return CopyToPointer(json);
     }

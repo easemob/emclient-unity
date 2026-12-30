@@ -34,6 +34,8 @@ using namespace easemob;
 
 #define CLIENT static_cast<EMClient *>(gClient)
 
+static constexpr int kTokenWillExpireCode = 109;
+
 
 // Listeners name
 const string STRING_CALLBACK_LISTENER = "callback";
@@ -47,22 +49,22 @@ const string STRING_ROOMMANAGER_LISTENER = "chatRoomListener";
 const string STRING_PRESENCEMANAGER_LISTENER = "presenceListener";
 const string STRING_THREADMANAGER_LISTENER = "chatThreadListener";
 const string STRING_MULTIDEVICE_LISTENER = "multiDeviceListener";
+const string STRING_USERINFOMANAGER_LISTENER = "userInfoListener";
 
 // ChatManagerDelegate
 const string STRING_onMessagesReceived = "onMessagesReceived";
 const string STRING_onCmdMessagesReceived = "onCmdMessagesReceived";
-const string STRING_onMessagesRead = "onMessagesRead";
-const string STRING_onGroupMessageRead = "onGroupMessageRead";
-const string STRING_onReadAckForGroupMessageUpdated = "onReadAckForGroupMessageUpdated";
+const string STRING_onMessageReadReceipts = "onMessageReadReceipts";
 const string STRING_onMessagesDelivered = "onMessagesDelivered";
 const string STRING_onMessagesRecalled = "onMessagesRecalled";
 const string STRING_onMessagesRecalledByExt = "onMessagesRecalledByExt";
 const string STRING_onConversationsUpdate = "onConversationsUpdate";
-const string STRING_onConversationRead = "onConversationRead";
 const string STRING_onMessageReactionDidChange = "messageReactionDidChange";
 const string STRING_onMessageIdChanged = "onMessageIdChanged";
 const string STRING_onMessageContentChanged = "onMessageContentChanged";
 const string STRING_onMessagePinChanged = "onMessagePinChanged";
+const string STRING_onStreamMessagesReceived = "onStreamMessagesReceived";
+const string STRING_onReactionChangedV2 = "onReactionChangedV2";
 
 // ChatThreadManagerDelegate
 const string STRING_onChatThreadCreate = "onChatThreadCreate";
@@ -76,6 +78,7 @@ const string STRING_onContactDeleted = "onContactDeleted";
 const string STRING_onContactInvited = "onContactInvited";
 const string STRING_onFriendRequestAccepted = "onFriendRequestAccepted";
 const string STRING_onFriendRequestDeclined = "onFriendRequestDeclined";
+const string STRING_onContactInfoUpdate = "onContactInfoUpdate";
 
 // MultiDeviceDelegate
 const string STRING_onContactMultiDevicesEvent = "onContactMultiDevicesEvent";
@@ -103,6 +106,9 @@ const string STRING_onTokenWillExpire = "onTokenWillExpire";
 const string STRING_onAppActiveNumberReachLimitation = "onAppActiveNumberReachLimitation";
 const string STRING_onOfflineMessageSyncStart = "onOfflineMessageSyncStart";
 const string STRING_onOfflineMessageSyncFinish = "onOfflineMessageSyncFinish";
+const string STRING_onSyncDataStart = "onSyncDataStart";
+const string STRING_onSyncDataFinished = "onSyncDataFinished";
+const string STRING_onDatabaseOpened = "onDatabaseOpened";
 
 // GroupManagerDeleagate
 const string STRING_onInvitationReceivedFromGroup = "onInvitationReceivedFromGroup";
@@ -119,8 +125,6 @@ const string STRING_onMuteListRemovedFromGroup = "onMuteListRemovedFromGroup";
 const string STRING_onAdminAddedFromGroup = "onAdminAddedFromGroup";
 const string STRING_onAdminRemovedFromGroup = "onAdminRemovedFromGroup";
 const string STRING_onOwnerChangedFromGroup = "onOwnerChangedFromGroup";
-const string STRING_onMemberJoinedFromGroup = "onMemberJoinedFromGroup";
-const string STRING_onMemberExitedFromGroup = "onMemberExitedFromGroup";
 const string STRING_onMembersJoinedFromGroup = "onMembersJoinedFromGroup";
 const string STRING_onMembersExitedFromGroup = "onMembersExitedFromGroup";
 const string STRING_onAnnouncementChangedFromGroup = "onAnnouncementChangedFromGroup";
@@ -132,6 +136,11 @@ const string STRING_onAllMemberMuteChangedFromGroup = "onAllMemberMuteChangedFro
 const string STRING_onStateChangedFromGroup = "onStateChangedFromGroup";
 const string STRING_onSpecificationChangedFromGroup = "onSpecificationChangedFromGroup";
 const string STRING_onUpdateMemberAttributesFromGroup = "onUpdateMemberAttributesFromGroup";
+const string STRING_onUserGroupNamecardUpdated = "onUserGroupNamecardUpdated";
+
+// UserInfoManagerDelegate
+const string STRING_onSelfUserInfoUpdate = "onSelfUserInfoUpdate";
+const string STRING_onUserInfoUpdate = "onUserInfoUpdate";
 
 // RoomManagerDelegate
 const string STRING_onDestroyedFromRoom = "onDestroyedFromRoom";
@@ -139,7 +148,6 @@ const string STRING_onMemberJoinedFromRoom = "onMemberJoinedFromRoom";
 const string STRING_onMemberExitedFromRoom = "onMemberExitedFromRoom";
 const string STRING_onRemovedFromRoom = "onRemovedFromRoom";
 const string STRING_onRemoveFromRoomByOffline = "onRemoveFromRoomByOffline";
-const string STRING_onMuteListAddedFromRoom = "onMuteListAddedFromRoom";
 const string STRING_onMuteListAddedFromRoomWithMap = "onMuteListAddedFromRoomWithMap";
 const string STRING_onMuteListRemovedFromRoom = "onMuteListRemovedFromRoom";
 const string STRING_onAdminAddedFromRoom = "onAdminAddedFromRoom";

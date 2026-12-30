@@ -142,6 +142,33 @@ namespace AgoraChat
         public int IMPort = 0;
 
         /**
+         * \~chinese
+         * WebSocket 消息服务器地址（私有部署或 WSS 直连时使用）。
+         *
+         * \~english
+         * The custom WebSocket IM server address.
+         */
+        public string WebSocketServer = "";
+
+        /**
+         * \~chinese
+         * WebSocket 消息服务器端口（如 443）。
+         *
+         * \~english
+         * The custom WebSocket IM server port.
+         */
+        public int WebSocketPort = 0;
+
+        /**
+         * \~chinese
+         * 是否启用 TLS 加密连接（如 WSS 443）。默认 `false`。
+         *
+         * \~english
+         * Whether to enable TLS connection (e.g. for WSS on port 443). Default is `false`.
+         */
+        public bool EnableTLSConnection = false;
+
+        /**
 	     * \~chinese
 	     * 设置是否开启 DNS。
 	     * - （默认） `true`：开启。
@@ -169,19 +196,6 @@ namespace AgoraChat
 
         /**
 	     * \~chinese
-	     * 是否开启自动登录。
-	     * - `true`：开启；
-	     * - （默认）`false`：关闭。
-	     *
-	     * \~english
-	     * Whether to enable automatic login.
-	     * -  `true`: Yes.
-	     * -  (Default)`false`: No.
-	     */
-        public bool AutoLogin = false;
-
-        /**
-	     * \~chinese
 	     * 是否自动接受加好友邀请。
          * - `true`：是。
 	     * - （默认） `false`：否。
@@ -205,19 +219,6 @@ namespace AgoraChat
 	     * - `false`: No.
 	     */
         public bool AutoAcceptGroupInvitation = false;
-
-        /**
-	     * \~chinese
-	     * 是否需要接收方发送已读回执。
-	     * - （默认） `true`：是；
-	     * - `false`：否。
-	     *
-	     * \~english
-	     * Whether to require the read receipt.
-	     * - (Default) `true`: Yes;
-	     * - `false`: No.
-	     */
-        public bool RequireAck = true;
 
         /**
 	     * \~chinese
@@ -434,6 +435,87 @@ namespace AgoraChat
         public bool RegardImportMsgAsRead = false;
 
         /**
+         * \~chinese
+         * 是否启用聊天室会话持久化。默认 `false`。
+         *
+         * \~english
+         * Whether to enable chatroom conversation persistence. Default is `false`.
+         */
+        public bool EnableChatroomConversation = false;
+
+        /**
+         * \~chinese
+         * 是否启用本地用户信息缓存与托管。默认 `false`。
+         *
+         * \~english
+         * Whether to enable local user info caching and management. Default is `false`.
+         */
+        public bool EnableUserInfo = false;
+
+        /**
+         * \~chinese
+         * 登录后自动同步的数据类型（位掩码，详见 {@link DataSyncType}）。
+         *
+         * \~english
+         * Data types to synchronize automatically after login (bitmask, see {@link DataSyncType}).
+         */
+        public DataSyncType DataSyncType = DataSyncType.Conversations;
+
+        /**
+         * \~chinese
+         * DoH (DNS over HTTPS) 服务提供商编号。默认 `0`。
+         *
+         * \~english
+         * DoH (DNS over HTTPS) vendor ID. Default is `0`.
+         */
+        public int DohVendor = 0;
+
+        /**
+         * \~chinese
+         * 自定义 NTP 时间同步服务器列表。
+         *
+         * \~english
+         * Custom NTP server addresses for time synchronization.
+         */
+        public System.Collections.Generic.List<string> UserNtpServers;
+
+        /**
+         * \~chinese
+         * 断连回调通知阈值（单位：秒）。默认 `10`。
+         *
+         * \~english
+         * Disconnection notification threshold in seconds. Default is `10`.
+         */
+        public int DisconnectNotifyThreshold = 10;
+
+        /**
+         * \~chinese
+         * 是否使用 Agora Chat 域名。默认 `false`。
+         *
+         * \~english
+         * Whether to use Agora Chat domain. Default is `false`.
+         */
+        public bool UseAgoraChatDomain = false;
+
+        /**
+         * \~chinese
+         * 专属域名（必须以 `api-` 开头的合法域名，支持可选 `https://` 前缀，不支持自定义端口）。
+         *
+         * \~english
+         * Dedicated domain (valid hostname starting with `api-`, optional `https://` scheme, no custom port).
+         */
+        public string DedicatedDomain = "";
+
+        /**
+         * \~chinese
+         * 读取 Reaction V2 本地缓存时是否自动拉取最近操作用户列表。默认 `false`。
+         *
+         * \~english
+         * Whether to automatically fetch latest users when reading local Reaction V2 cache. Default is `false`.
+         */
+        public bool AutoFetchReactionLatestUsers = false;
+
+        /**
         * \~chinese
         * 设置 SDK 底层数据存储路径。仅用于 MacOS 和 Windows 平台端。
         *
@@ -478,50 +560,6 @@ namespace AgoraChat
         */
         public string SDKDataPath = "";
 
-        /**
-        * \~chinese
-        * Options 构造方法。
-        *
-        * @param appKey  App Key。
-        *
-        * \~english
-        * The options constructor.
-        *
-        * @param appKey  The App Key.
-        */
-        [Obsolete("This constructor is obsolele, please use InitOptionsWithAppKey or InitOptionsWithAppId.")]
-        [Preserve]
-        public Options(string appKey)
-        {
-            AppKey = appKey;
-        }
-
-        /*
-        // MeiZu
-        private string mZAppId = "", mZAppKey = "";
-        private bool enableMZPush = false;
-
-        // OPPO
-        private string oPPOAppKey = "", oPPOAppSecret = "";
-        private bool enableOPPOPush = false;
-
-        // XiaoMi
-        private string miAppId = "", miAppKey = "";
-        private bool enableMiPush = false;
-
-        private bool enableVivoPush = false;
-
-        // Google
-        private string fCMId = "";
-        private bool enableFCMPush = false;
-
-        // Apple
-        private string aPNsCerName = "";
-        private bool enableAPNs = false;
-
-        // HuaWei
-        private bool enableHWPush = false;
-        */
         [Preserve]
         internal Options() { }
 
@@ -539,10 +577,8 @@ namespace AgoraChat
             jo.AddWithoutNull("appKey", AppKey);
             jo.AddWithoutNull("appId", AppId);
             jo.AddWithoutNull("debugMode", DebugMode);
-            jo.AddWithoutNull("autoLogin", AutoLogin);
             jo.AddWithoutNull("acceptInvitationAlways", AcceptInvitationAlways);
             jo.AddWithoutNull("autoAcceptGroupInvitation", AutoAcceptGroupInvitation);
-            jo.AddWithoutNull("requireAck", RequireAck);
             jo.AddWithoutNull("requireDeliveryAck", RequireDeliveryAck);
             jo.AddWithoutNull("deleteMessagesAsExitGroup", DeleteMessagesAsExitGroup);
             jo.AddWithoutNull("deleteMessagesAsExitRoom", DeleteMessagesAsExitRoom);
@@ -561,6 +597,21 @@ namespace AgoraChat
             jo.AddWithoutNull("loginCustomExt", LoginCustomExt);
             jo.AddWithoutNull("regardImportMsgAsRead", RegardImportMsgAsRead);
             jo.AddWithoutNull("includeSendMessageInMessageListener", IncludeSendMessageInMessageListener);
+            jo.AddWithoutNull("enableChatroomConversation", EnableChatroomConversation);
+            jo.AddWithoutNull("enableUserInfo", EnableUserInfo);
+            jo.AddWithoutNull("dataSyncType", (int)DataSyncType);
+            jo.AddWithoutNull("dohVendor", DohVendor);
+            if (UserNtpServers != null && UserNtpServers.Count > 0)
+            {
+                jo.AddWithoutNull("userNtpServers", JsonObject.JsonArrayFromStringList(UserNtpServers));
+            }
+            jo.AddWithoutNull("disconnectNotifyThreshold", DisconnectNotifyThreshold);
+            jo.AddWithoutNull("useAgoraChatDomain", UseAgoraChatDomain);
+            if (!string.IsNullOrEmpty(DedicatedDomain))
+            {
+                jo.AddWithoutNull("dedicatedDomain", DedicatedDomain);
+            }
+            jo.AddWithoutNull("autoFetchReactionLatestUsers", AutoFetchReactionLatestUsers);
 
 
             if (SDKDataPath.Length == 0)
@@ -587,6 +638,21 @@ namespace AgoraChat
             if (IMPort != 0)
             {
                 jo.AddWithoutNull("imPort", IMPort);
+            }
+
+            if (!string.IsNullOrEmpty(WebSocketServer))
+            {
+                jo.AddWithoutNull("webSocketServer", WebSocketServer);
+            }
+
+            if (WebSocketPort != 0)
+            {
+                jo.AddWithoutNull("webSocketPort", WebSocketPort);
+            }
+
+            if (EnableTLSConnection)
+            {
+                jo.AddWithoutNull("enableTLSConnection", EnableTLSConnection);
             }
 
             if (DNSURL != null)

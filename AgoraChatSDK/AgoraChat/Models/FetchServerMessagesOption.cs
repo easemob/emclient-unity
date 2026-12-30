@@ -41,20 +41,6 @@ namespace AgoraChat
 
         /**
          *  \~chinese
-         *  消息发送方的用户 ID。
-         *
-         * 仅用于群组消息。
-         *
-         *  \~english
-         *  The user ID of the message sender.
-         *
-         *  This attribute is used only for group message.
-         */
-        [Obsolete("Use FromIds instead")]
-        public string From;
-
-        /**
-         *  \~chinese
          *  消息发送方的用户 ID 列表。
          *
          * 仅用于群组消息。
@@ -142,7 +128,6 @@ namespace AgoraChat
             JSONObject jo = new JSONObject();
             jo.AddWithoutNull("isSave", IsSave);
             jo.AddWithoutNull("direction", Direction.ToInt());
-            jo.AddWithoutNull("from", From);
             if (FromIds != null && FromIds.Count > 0)
             {
                 jo.AddWithoutNull("fromIds", JsonObject.JsonArrayFromStringList(FromIds));

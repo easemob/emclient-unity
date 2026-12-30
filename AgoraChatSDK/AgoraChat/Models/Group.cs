@@ -181,16 +181,6 @@ namespace AgoraChat
 
         /**
          * \~chinese
-         * 群组选项。
-         * 
-         * \~english
-         * The group options.
-         * 
-         */
-        internal GroupOptions Options;
-
-        /**
-         * \~chinese
          * 当前用户在群组中的角色。
          * 
          * \~english
@@ -198,38 +188,6 @@ namespace AgoraChat
          * 
          */
         public GroupPermissionType PermissionType { get; internal set; }
-
-        /**
-         * \~chinese
-         * 用户是否只能通过群成员邀请或申请才能加入群组：
-         * - `true`：是。
-         * - `false`：否。用户可自由加入群组，无需群成员邀请或提交入群申请。
-         * 
-         * 群组类型（`GroupStyle`）设置为 `PrivateOnlyOwnerInvite`, `PrivateMemberCanInvite` 或 `PublicJoinNeedApproval` 时，该属性的值为 `true`。
-         *
-         * \~english
-         * Whether users can join a group only via a join request or a group invitation:
-         * - `true`: Yes.
-         * - `false`: No. Users can join a group freely, without a join request or a group invitation.
-         * 
-         * When `GroupStyle` is set to `PrivateOnlyOwnerInvite`, `PrivateMemberCanInvite`, or `PublicJoinNeedApproval`, the attribute value is `true`. 
-         * 
-         *
-         */
-        public bool IsMemberOnly { get; internal set; }
-
-        /**
-         * \~chinese 
-         * 群组是否允许除群主和管理员之外的成员邀请用户入群：
-         * - `true`：允许。所有群成员均可邀请其他用户加入群组。
-         * - `false`：不允许。只有群主和群管理员可邀请其他用户加入群组。
-         * 
-         * \~english 
-         * Whether other group members than the group owner and admins can invite users to join the group:
-         * - `true`: Yes. All group members can invite other users to join the group.
-         * - `false`: No. Only the group owner and admins can invite other users to join the group.
-         */
-        public bool IsMemberAllowToInvite { get; internal set; }
 
         /**
          * \~chinese 
@@ -290,6 +248,51 @@ namespace AgoraChat
          */
         public string Avatar { get; internal set; }
 
+        /**
+         * \~chinese
+         * 群消息提醒类型。
+         *
+         * \~english
+         * Group message remind type.
+         */
+        public uint RemindType { get; internal set; }
+
+        /**
+         * \~chinese
+         * 是否为公开群。
+         *
+         * \~english
+         * Whether the group is public.
+         */
+        public bool IsPublic { get; internal set; }
+
+        /**
+         * \~chinese
+         * 加入群组是否需要审批。
+         *
+         * \~english
+         * Whether joining the group requires approval.
+         */
+        public bool JoinApprovalRequired { get; internal set; }
+
+        /**
+         * \~chinese
+         * 是否允许成员邀请他人入群。
+         *
+         * \~english
+         * Whether members are allowed to invite others.
+         */
+        public bool AllowInvites { get; internal set; }
+
+        /**
+         * \~chinese
+         * 群组样式位掩码。
+         *
+         * \~english
+         * Bitmask representation of group style options.
+         */
+        public int GroupStyleBits { get; internal set; }
+
         [Preserve]
         internal Group() { }
 
@@ -329,14 +332,16 @@ namespace AgoraChat
             }
             MessageBlocked = jsonObject["block"];
             IsAllMemberMuted = jsonObject["isMuteAll"];
-            //Options = ModelHelper.CreateWithJsonObject<GroupOptions>(jsonObject["options"]);
             MaxUserCount = jsonObject["maxUserCount"].AsInt;
-            IsMemberOnly = jsonObject["isMemberOnly"].AsBool;
-            IsMemberAllowToInvite = jsonObject["isMemberAllowToInvite"].AsBool;
             Ext = jsonObject["ext"];
             PermissionType = (GroupPermissionType)jsonObject["permissionType"].AsInt;
             IsDisabled = jsonObject["isDisabled"].AsBool;
             Avatar = jsonObject["avatar"];
+            if (!jsonObject["remindType"].IsNull) RemindType = (uint)jsonObject["remindType"].AsInt;
+            if (!jsonObject["isPublic"].IsNull) IsPublic = jsonObject["isPublic"].AsBool;
+            if (!jsonObject["joinApprovalRequired"].IsNull) JoinApprovalRequired = jsonObject["joinApprovalRequired"].AsBool;
+            if (!jsonObject["allowInvites"].IsNull) AllowInvites = jsonObject["allowInvites"].AsBool;
+            if (!jsonObject["groupStyleBits"].IsNull) GroupStyleBits = jsonObject["groupStyleBits"].AsInt;
         }
 
         internal override JSONObject ToJsonObject()

@@ -1,10 +1,14 @@
-cmake_minimum_required(VERSION 3.15)
-project(WrapperBuilder)
+cmake_minimum_required(VERSION 3.24)
+project(WrapperBuilder LANGUAGES C CXX)
 
 # 设置编译选项
 set(CMAKE_C_STANDARD 11)
-set(CMAKE_CXX_STANDARD 14)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+
+# 5.x macOS ARM64 依赖包路径（由 imsdk-deps-builder/desktop_bundle.py 生成）
+set(EMCLIENT_DEPENDENCY_ROOT "" CACHE PATH "Desktop bundle containing dependencies.json")
 
 # 设置target名称
 set(easemob "easemob")
@@ -19,9 +23,9 @@ if(APPLE)
     set(ChatCWrapper "ChatCWrapper")
 endif()
 
-# 设置变量
-set(EMCLIENT_LINUX_PATH "../../../../../../emclient-linux/")
-set(EMCLIENT_UNITY_PATH "../../../../../../emclient-unity/")
+# 使用基于源码目录的绝对路径，支持任意目录 out-of-source 构建
+get_filename_component(EMCLIENT_LINUX_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../../../../../../emclient-linux" ABSOLUTE)
+get_filename_component(EMCLIENT_UNITY_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../../../../../../emclient-unity" ABSOLUTE)
 
 # 设置输出目录
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
@@ -84,8 +88,13 @@ if(MSVC)
     set(CMAKE_CONFIGURATION_TYPES "Debug;Release" CACHE STRING "" FORCE)    
 
 else()
-    # 非 MSVC 编译选项（假设是 GCC 或 Clang）
-	set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64")
+    # 非 MSVC 编译选项（macOS）
+    if(EMCLIENT_DEPENDENCY_ROOT)
+        set(CMAKE_OSX_ARCHITECTURES "arm64" CACHE STRING "macOS architecture" FORCE)
+        set(CMAKE_OSX_DEPLOYMENT_TARGET "12.0" CACHE STRING "Minimum macOS version")
+    else()
+        set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64")
+    endif()
 
     # 获取BUILD_NO
     execute_process(
@@ -136,7 +145,8 @@ include_directories(
     ${EMCLIENT_LINUX_PATH}/3rd_party/aosl
     ${EMCLIENT_LINUX_PATH}/3rd_party/rapidjson/include
     ${EMCLIENT_LINUX_PATH}/3rd_party/facility/include
-    ${EMCLIENT_LINUX_PATH}/3rd_party/curlcpp/include
+    ${EMCLIENT_LINUX_PATH}/3rd_party/curlcpp_3_1/include
+    ${EMCLIENT_LINUX_PATH}/3rd_party/lz4
     ${EMCLIENT_LINUX_PATH}/3rd_party/facility/include/agora_facilities
     ${EMCLIENT_LINUX_PATH}/3rd_party/facility/include/agora_facilities/internal
     ${EMCLIENT_LINUX_PATH}/3rd_party/facility/include/agora_facilities/inc
@@ -169,6 +179,35 @@ if(CMAKE_GENERATOR MATCHES "Visual Studio")
     endif()
 
 else()
+    if(EMCLIENT_DEPENDENCY_ROOT)
+        find_package(Python3 3.9 REQUIRED COMPONENTS Interpreter)
+        set(_unity_dep_inventory "${CMAKE_CURRENT_BINARY_DIR}/dependency-inventory.json")
+        execute_process(
+            COMMAND "${Python3_EXECUTABLE}" "${EMCLIENT_LINUX_PATH}/desktop/tools/audit_dependencies.py"
+                --bundle "${EMCLIENT_DEPENDENCY_ROOT}" --check-target macos-arm64
+                --configuration "Release" --sqlcipher --output "${_unity_dep_inventory}"
+            COMMAND_ERROR_IS_FATAL ANY
+        )
+        file(READ "${_unity_dep_inventory}" _unity_dep_manifest)
+        string(JSON _dep_inc_root GET "${_unity_dep_manifest}" include_root)
+        string(JSON _dep_inc_count LENGTH "${_unity_dep_manifest}" include_directories)
+        math(EXPR _dep_inc_last "${_dep_inc_count} - 1")
+        set(UNITY_BUNDLE_HEADERS "")
+        foreach(i RANGE ${_dep_inc_last})
+            string(JSON _dir GET "${_unity_dep_manifest}" include_directories ${i})
+            list(APPEND UNITY_BUNDLE_HEADERS "${EMCLIENT_DEPENDENCY_ROOT}/${_dep_inc_root}/${_dir}")
+        endforeach()
+        include_directories(${UNITY_BUNDLE_HEADERS})
+
+        string(JSON _dep_lib_count LENGTH "${_unity_dep_manifest}" libraries)
+        math(EXPR _dep_lib_last "${_dep_lib_count} - 1")
+        set(UNITY_BUNDLE_LIBRARIES "")
+        foreach(i RANGE ${_dep_lib_last})
+            string(JSON _lib_path GET "${_unity_dep_manifest}" libraries ${i} path)
+            list(APPEND UNITY_BUNDLE_LIBRARIES "${EMCLIENT_DEPENDENCY_ROOT}/${_lib_path}")
+        endforeach()
+        set(USE_DESKTOP_BUNDLE TRUE)
+    else()
 		include_directories(
 			${EMCLIENT_LINUX_PATH}/3rd_party/platform/darwin/depends_universal/libevent_2.1.10_share_universal/include
 			${EMCLIENT_LINUX_PATH}/3rd_party/platform/darwin/depends_universal/libzip_1.11.2_share_universal/include
@@ -177,6 +216,7 @@ else()
 			${EMCLIENT_LINUX_PATH}/3rd_party/platform/darwin/depends_universal/sqlcipher_4.4.3_share_universal_boringssl/include
 			${EMCLIENT_LINUX_PATH}/3rd_party/platform/darwin/depends_universal/libzip_1.11.2_share_universal/include
 		)
+    endif()
 endif()
 
 # 设置不同架构和生成器的动态库路径
@@ -221,6 +261,7 @@ if(CMAKE_GENERATOR MATCHES "Visual Studio")
     message(STATUS "Found zlib: ${zlib}")
 
 else()
+  if(NOT USE_DESKTOP_BUNDLE)
 	set(DARWIN_DEPENDS_DIR ${EMCLIENT_LINUX_PATH}/3rd_party/platform/darwin/depends_universal)
 	set(DARWIN_BORINGSSL_LIB_DIR ${DARWIN_DEPENDS_DIR}/boringssl_1.1.1f_share_universal/lib)
 	set(DARWIN_CURL_LIB_DIR ${DARWIN_DEPENDS_DIR}/curl_7.80.0_share_universal_boringssl/lib)
@@ -271,8 +312,10 @@ else()
 	message(STATUS "Found Security.framework: ${security_framework}")
 	message(STATUS "Found Foundation.framework: ${foundation_framework}")
 	message(STATUS "Found libevent: ${libevent_thread}")
+  endif()
 endif()
 
+if(NOT USE_DESKTOP_BUNDLE)
 # 打印找到的库路径（可选）
 message(STATUS "Found libcrypto: ${libcrypto}")
 message(STATUS "Found libssl: ${libssl}")
@@ -299,7 +342,16 @@ if(NOT libcrypto OR NOT libssl OR NOT libcurl OR NOT libsqlcipher OR
    OR NOT libzip)
     message(FATAL_ERROR "Could not find one or more libraries")
 endif()
+endif()
 
+if(USE_DESKTOP_BUNDLE)
+    file(STRINGS "${EMCLIENT_LINUX_PATH}/desktop/cmake/CoreSources.txt" EASEMOB_SRC REGEX "^[^#].*\\.(c|cc|cpp)$")
+    list(TRANSFORM EASEMOB_SRC PREPEND "${EMCLIENT_LINUX_PATH}/")
+    list(APPEND EASEMOB_SRC
+        "${EMCLIENT_LINUX_PATH}/src/emclient.cpp"
+        "${EMCLIENT_LINUX_PATH}/desktop/platform/emencryptutils_macos.cpp"
+    )
+else()
 set(EASEMOB_SRC
 ${EMCLIENT_LINUX_PATH}/3rd_party/curlcpp/src/curl_easy.cpp
     ${EMCLIENT_LINUX_PATH}/3rd_party/curlcpp/src/curl_exception.cpp
@@ -449,6 +501,7 @@ ${EMCLIENT_LINUX_PATH}/3rd_party/curlcpp/src/curl_easy.cpp
     ${EMCLIENT_LINUX_PATH}/src/emautchattransport.cpp
     ${EMCLIENT_LINUX_PATH}/src/emtcpchattransport.cpp
 )
+endif()
 
 if(APPLE)
     add_library(${easemob} SHARED ${EASEMOB_SRC})
@@ -460,6 +513,16 @@ target_compile_definitions(${easemob} PRIVATE
     CHECK_HASDATA
     CURL_STATICLIB
 )
+if(USE_DESKTOP_BUNDLE)
+    target_compile_definitions(${easemob} PRIVATE
+        EMCLIENT_DESKTOP=1
+        LWS_HAVE_HMAC_CTX_new
+        CURLCPP_NO_EXCEPTIONS=1
+        USE_DOH_PROVIDER=0
+        GVERSION="desktop"
+        BUILD_NO=0
+    )
+endif()
 
 if(APPLE)
         set_source_files_properties(${EMCLIENT_LINUX_PATH}/src/emapclientmanager.cpp PROPERTIES COMPILE_FLAGS "-fno-rtti")
@@ -467,6 +530,8 @@ if(APPLE)
 	set_target_properties(${easemob} PROPERTIES
 		FRAMEWORK TRUE
 		FRAMEWORK_VERSION A
+		INSTALL_NAME_DIR "@rpath"
+		BUILD_RPATH "@loader_path/../../.."
 		XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "com.easemob.hyphenateChat-mac"
 		XCODE_ATTRIBUTE_DWARF_VERSION "4"
 		XCODE_ATTRIBUTE_OTHER_CFLAGS "-gdwarf-4 -Xclang -dwarf-version=4"
@@ -474,27 +539,39 @@ if(APPLE)
 		MACOSX_FRAMEWORK_INFO_PLIST ${CMAKE_SOURCE_DIR}/Info.plist
 	)
 
-	target_link_libraries(${easemob} PRIVATE 
-		${libz_tbd}
-		${security_framework}
-		${foundation_framework}
-		${libcrypto}
-		${libssl}
-		${libcurl}
-		${libsqlcipher}
-		${libevent_openssl}
-		${libevent_core}
-		${libevent_extra}
-		${libevent_thread}
-		${libevent}
-		${agora_utils_static}
-		${agora_transport_static}
-		${agora_ap_static}
-		${agora_edge_allocator_static}
-		${agora_generic_report_static}
-		${libaosl_chat}
-		${libzip}
-	)
+	if(USE_DESKTOP_BUNDLE)
+		target_link_libraries(${easemob} PRIVATE
+			${UNITY_BUNDLE_LIBRARIES}
+			z
+			resolv
+			"-framework Security"
+			"-framework CoreFoundation"
+			"-framework SystemConfiguration"
+			"-framework Foundation"
+		)
+	else()
+		target_link_libraries(${easemob} PRIVATE 
+			${libz_tbd}
+			${security_framework}
+			${foundation_framework}
+			${libcrypto}
+			${libssl}
+			${libcurl}
+			${libsqlcipher}
+			${libevent_openssl}
+			${libevent_core}
+			${libevent_extra}
+			${libevent_thread}
+			${libevent}
+			${agora_utils_static}
+			${agora_transport_static}
+			${agora_ap_static}
+			${agora_edge_allocator_static}
+			${agora_generic_report_static}
+			${libaosl_chat}
+			${libzip}
+		)
+	endif()
 endif()
 
 # 添加目标 SdkWrapper
@@ -641,6 +718,7 @@ if(APPLE)
         	RESOURCE_FILES="${RESOURCE_FILES}"
         	TARGET_BUNDLE_DIR=$<TARGET_BUNDLE_DIR:ChatCWrapper>
         	EMCLIENT_LINUX_ABSOLUTE_PATH="${EMCLIENT_LINUX_ABSOLUTE_PATH}"
+        	EMCLIENT_DEPENDENCY_ROOT="${EMCLIENT_DEPENDENCY_ROOT}"
         	${CMAKE_COMMAND} -P ${CMAKE_SOURCE_DIR}/copy_resources.cmake
     		COMMENT "Processing and copying resources"
 	)
