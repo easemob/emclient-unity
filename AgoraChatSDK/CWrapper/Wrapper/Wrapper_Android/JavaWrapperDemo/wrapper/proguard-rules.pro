@@ -19,3 +19,8 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Keep package-private EMClient.getCorrectedTimestampMs() accessed reflectively by EMClientWrapper
+-keepclassmembers class com.hyphenate.chat.EMClient {
+    long getCorrectedTimestampMs();
+}

@@ -298,6 +298,12 @@ public class EMClientWrapper extends EMBaseWrapper {
     }
 
     private void registerEaseListener() {
+        if (wrapperConnectionListener != null) {
+            EMClient.getInstance().removeConnectionListener(wrapperConnectionListener);
+        }
+        if (wrapperMultiDeviceListener != null) {
+            EMClient.getInstance().removeMultiDeviceListener(wrapperMultiDeviceListener);
+        }
         wrapperConnectionListener = new EMWrapperConnectionListener();
         wrapperMultiDeviceListener = new EMWrapperMultiDeviceListener();
         EMClient.getInstance().addConnectionListener(wrapperConnectionListener);
@@ -305,6 +311,9 @@ public class EMClientWrapper extends EMBaseWrapper {
     }
 
     private void bindingManagers() {
+        if (chatManagerWrapper != null) {
+            return;
+        }
         chatManagerWrapper = new EMChatManagerWrapper();
         contactManagerWrapper = new EMContactManagerWrapper();
         roomManagerWrapper = new EMRoomManagerWrapper();

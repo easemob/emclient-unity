@@ -67,7 +67,7 @@ python prebuilt.py install --vendor aosl  --version 1.3.0     --target windows-x
 | **macOS（Wrapper_Common）** | 复用 `emclient-linux` `feat/5x-unity-5.3.0` + OSS `2026.12.30.2`（`deps.lock.json` + `keys/release.pub` + `fetch_deps.py`，移除全部 4.x 旧库回退） | ✅ `ChatCWrapper.bundle` 编译 0 errors；真机 `tke-sdb` WSS 9/9 E2E 全部通过（含中文 UTF-8 往返） | — |
 | **Android（Wrapper_Android）** | 34 个文件平版对齐 `emclient-android` 5.3.0；`build.gradle` 支持 `libs/*.jar` 与 `*.aar` | ✅ 73/73 Java 文件 `javac 17` 0 errors 编译通过 | Reaction V2 暂留 `TODO(HIM-24453)` 占位待 Android L1 落地后接通；待真机打包运行验证 |
 | **iOS（Wrapper_iOS）** | 26 个文件平版对齐 `emclient-ios` 5.3.0（0 新增文件，无 `project.pbxproj` 漂移） | ✅ 53/53 `.m`/`.mm` 文件 `iphonesimulator arm64` 0 errors 编译通过 | Reaction V2 留 `TODO(HIM-24453)` 占位，另有 5 处 `TODO(iOS 5.3.0)` 占位（`EMClientWrapper`/`EMConversationWrapper`/`EMChatManagerWrapper`/`EMGroupManagerWrapper`/`EMRoomManagerWrapper`）待 iOS L1 补齐后接通；待真机打包运行验证 |
-| **Windows（Wrapper_Common + Demo530）** | 共享 `Wrapper_Common` 158/158 契约；OSS `2026.12.30.2` x64/x86 静态库；`CMakeLists.txt` 增 `-DNOMINMAX` 并复用 `emencryptutils_macos.cpp` BoringSSL 5.x AES-GCM；`models.cpp` 按 L0 规范 `#ifndef _WIN32` 跳过 `setDeviceUuid`；配套 `emclient-linux` 15 文件 MSVC 适配 | ✅ Windows 11 x64 原生编译 + 离线初始化 + 中文路径通过（详见下表） | WSS 9 项 E2E、x86、历史 DB 兼容、Unity Editor/Player 实机运行待验证 |
+| **Windows（Wrapper_Common + Demo530）** | 共享 `Wrapper_Common` 158/158 契约；OSS `2026.12.30.2` x64/x86 静态库；`CMakeLists.txt` 增 `-DNOMINMAX` 并统一使用 `emencryptutils_desktop.cpp` 跨平台 BoringSSL 5.x AES-GCM；`models.cpp` 按 L0 规范 `#ifndef _WIN32` 跳过 `setDeviceUuid`；配套 `emclient-linux` 15 文件 MSVC 适配 | ✅ Windows 11 x64 原生编译 + 离线初始化 + 中文路径通过（详见下表） | WSS 9 项 E2E、x86、历史 DB 兼容、Unity Editor/Player 实机运行待验证 |
 
 ### 4.2 Windows 11 实机测试明细
 
@@ -80,6 +80,6 @@ python prebuilt.py install --vendor aosl  --version 1.3.0     --target windows-x
 | SDK 离线初始化 | ✅ 通过 | 正常初始化与资源释放 |
 | 中文路径初始化与 UTF-8 回调解码 | ✅ 通过 | 通过 `NativeListener.cs` `COMPILE_TYPE_IL2CPP` 透传修复，3/3 中文 UTF-8 用例通过 |
 | WSS 联网 9 项 E2E（登录/收发消息/重连/Reaction V2/群组/用户信息/登出） | ⏸ 待执行 | 需传入私有 QA YAML（`-ConfigPath`）在 Win11 实机执行 |
-| Windows 历史 DB 加密兼容性（复用 `emencryptutils_macos.cpp`） | ⏸ 待验证 | 后续建议将通用桌面 BoringSSL 实现整理为 `emencryptutils_desktop.cpp` 并补历史 DB 回归 |
+| Windows 历史 DB 加密兼容性（`emencryptutils_desktop.cpp` AES-GCM） | ⏸ 待验证 | 已抽离为跨平台 `emencryptutils_desktop.cpp`，后续在 Windows 实机补 4.x 历史 DB 迁移回归 |
 | Windows `models.cpp` 跳过 `setDeviceUuid` 行为确认 | ⏸ 待确认 | 当前对齐 L0 `emchatconfigs.h` 自动获取设备 UUID；若产品需自定义 UUID 需补 L0 Windows 接口 |
 | Windows x86（Win32）编译与 Unity Editor / Standalone Player 实机运行 | ⏸ 待验证 | 当前仅完成 x64 控制台宿主验证 |

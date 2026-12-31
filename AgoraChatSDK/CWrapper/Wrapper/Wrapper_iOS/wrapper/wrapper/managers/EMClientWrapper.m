@@ -256,6 +256,9 @@
 
 
 - (void)bindingManagers {
+    if (self.chatManager != nil) {
+        return;
+    }
     self.chatManager = [[EMChatManagerWrapper alloc] init];
     self.contactManagerWrapper = [[EMContactManagerWrapper alloc] init];
     self.roomManagerWrapper = [[EMRoomManagerWrapper alloc] init];
@@ -269,6 +272,8 @@
 }
 
 - (void)registerEaseListener {
+    [EMClient.sharedClient removeDelegate:self];
+    [EMClient.sharedClient removeMultiDevicesDelegate:self];
     [EMClient.sharedClient addDelegate:self delegateQueue:nil];
     [EMClient.sharedClient addMultiDevicesDelegate:self delegateQueue:nil];
 }

@@ -257,12 +257,12 @@ endif()
 if(USE_DESKTOP_BUNDLE)
     file(STRINGS "${EMCLIENT_LINUX_PATH}/desktop/cmake/CoreSources.txt" EASEMOB_SRC REGEX "^[^#].*\\.(c|cc|cpp)$")
     list(TRANSFORM EASEMOB_SRC PREPEND "${EMCLIENT_LINUX_PATH}/")
-    list(APPEND EASEMOB_SRC "${EMCLIENT_LINUX_PATH}/src/emclient.cpp")
-    if(APPLE)
-        list(APPEND EASEMOB_SRC "${EMCLIENT_LINUX_PATH}/desktop/platform/emencryptutils_macos.cpp")
-    elseif(WIN32)
+    list(APPEND EASEMOB_SRC
+        "${EMCLIENT_LINUX_PATH}/src/emclient.cpp"
+        "${EMCLIENT_LINUX_PATH}/desktop/platform/emencryptutils_desktop.cpp"
+    )
+    if(WIN32)
         list(APPEND EASEMOB_SRC
-            "${EMCLIENT_LINUX_PATH}/desktop/platform/emencryptutils_macos.cpp"
             "${EMCLIENT_LINUX_PATH}/3rd_party/protobuf/google/protobuf/stubs/atomicops_internals_x86_msvc.cc"
         )
     endif()
