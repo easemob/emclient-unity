@@ -7,14 +7,14 @@ import com.hyphenate.chat.EMClient;
 import com.hyphenate.chat.EMCursorResult;
 import com.hyphenate.chat.EMPageResult;
 import com.hyphenate.exceptions.HyphenateException;
-import com.hyphenate.wrapper.listeners.EMWrapperRoomListener;
-import com.hyphenate.wrapper.util.EMSDKMethod;
-import com.hyphenate.wrapper.util.EMHelper;
 import com.hyphenate.wrapper.callback.EMCommonValueCallback;
 import com.hyphenate.wrapper.callback.EMWrapperCallback;
 import com.hyphenate.wrapper.helper.EMChatRoomHelper;
 import com.hyphenate.wrapper.helper.EMCursorResultHelper;
 import com.hyphenate.wrapper.helper.EMPageResultHelper;
+import com.hyphenate.wrapper.listeners.EMWrapperRoomListener;
+import com.hyphenate.wrapper.util.EMHelper;
+import com.hyphenate.wrapper.util.EMSDKMethod;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -24,7 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-public class EMRoomManagerWrapper extends EMBaseWrapper{
+public class EMRoomManagerWrapper extends EMBaseWrapper {
 
     public EMWrapperRoomListener emWrapperRoomListener;
 
@@ -32,11 +32,9 @@ public class EMRoomManagerWrapper extends EMBaseWrapper{
         registerEaseListener();
     }
 
-    public String onMethodCall(String method,  JSONObject jsonObject, EMWrapperCallback callback) throws JSONException {
+    public String onMethodCall(String method, JSONObject jsonObject, EMWrapperCallback callback) throws JSONException {
         String ret = null;
-        if (EMSDKMethod.joinChatRoom.equals(method)) { 
-            ret = joinChatRoom(jsonObject, callback);
-        } else if (EMSDKMethod.joinChatRoomExt.equals(method)) {
+        if (EMSDKMethod.joinChatRoomExt.equals(method)) {
             ret = joinChatRoomExt(jsonObject, callback);
         } else if (EMSDKMethod.leaveChatRoom.equals(method)) {
             ret = leaveChatRoom(jsonObject, callback);
@@ -46,12 +44,6 @@ public class EMRoomManagerWrapper extends EMBaseWrapper{
             ret = fetchChatRoomInfoFromServer(jsonObject, callback);
         } else if (EMSDKMethod.getChatRoom.equals(method)) {
             ret = getChatRoom(jsonObject);
-        } else if (EMSDKMethod.getAllChatRooms.equals(method)) {
-            ret = getAllChatRooms();
-        } else if (EMSDKMethod.createChatRoom.equals(method)) {
-            ret = createChatRoom(jsonObject, callback);
-        } else if (EMSDKMethod.destroyChatRoom.equals(method)) {
-            ret = destroyChatRoom(jsonObject, callback);
         } else if (EMSDKMethod.changeChatRoomSubject.equals(method)) {
             ret = changeChatRoomSubject(jsonObject, callback);
         } else if (EMSDKMethod.changeChatRoomDescription.equals(method)) {
@@ -94,41 +86,25 @@ public class EMRoomManagerWrapper extends EMBaseWrapper{
             ret = muteAllChatRoomsMembers(jsonObject, callback);
         } else if (EMSDKMethod.unMuteAllChatRoomMembers.equals(method)) {
             ret = unMuteAllChatRoomsMembers(jsonObject, callback);
-        } else if (EMSDKMethod.fetchChatRoomAttributes.equals(method)){
+        } else if (EMSDKMethod.fetchChatRoomAttributes.equals(method)) {
             ret = fetchChatRoomAttributes(jsonObject, callback);
-        } else if (EMSDKMethod.setChatRoomAttributes.equals(method)){
+        } else if (EMSDKMethod.setChatRoomAttributes.equals(method)) {
             ret = setChatRoomAttributes(jsonObject, callback);
-        } else if (EMSDKMethod.removeChatRoomAttributes.equals(method)){
+        } else if (EMSDKMethod.removeChatRoomAttributes.equals(method)) {
             ret = removeChatRoomAttributes(jsonObject, callback);
+        } else if (EMSDKMethod.updateSelfNameCard.equals(method)) {
+            ret = updateSelfNameCard(jsonObject, callback);
         } else {
             ret = super.onMethodCall(method, jsonObject, callback);
         }
         return ret;
     }
-    
-    private String joinChatRoom(JSONObject params, EMWrapperCallback callback) throws JSONException {
-        String roomId = params.getString("roomId");
-        EMClient.getInstance().chatroomManager().joinChatRoom(roomId, new EMCommonValueCallback<EMChatRoom>(callback){
-            @Override
-            public void onSuccess(EMChatRoom object) {
-                JSONObject jsonObject = null;
-                try {
-                    jsonObject = EMChatRoomHelper.toJson(object);
-                } catch (JSONException e) {
-                    e.printStackTrace();
-                } finally {
-                    updateObject(jsonObject);
-                }
-            }
-        });
-        return null;
-    }
 
     private String joinChatRoomExt(JSONObject params, EMWrapperCallback callback) throws JSONException {
         String roomId = params.getString("roomId");
-        String ext = params.optString("ext");
-        boolean leaveOtherRooms = params.getBoolean("leaveOtherRooms");
-        EMClient.getInstance().chatroomManager().joinChatRoom(roomId, leaveOtherRooms, ext, new EMCommonValueCallback<EMChatRoom>(callback){
+        String ext = params.optString("ext", "");
+        boolean leaveOtherRooms = params.optBoolean("leaveOtherRooms", false);
+        EMClient.getInstance().chatroomManager().joinChatRoom(roomId, leaveOtherRooms, ext, new EMCommonValueCallback<EMChatRoom>(callback) {
             @Override
             public void onSuccess(EMChatRoom object) {
                 JSONObject jsonObject = null;
@@ -146,10 +122,9 @@ public class EMRoomManagerWrapper extends EMBaseWrapper{
 
     private String leaveChatRoom(JSONObject params, EMWrapperCallback callback) throws JSONException {
         String roomId = params.getString("roomId");
-
         asyncRunnable(() -> {
             EMClient.getInstance().chatroomManager().leaveChatRoom(roomId);
-            onSuccess(true, callback);
+            onSuccess(null, callback);
         });
         return null;
     }
@@ -168,7 +143,7 @@ public class EMRoomManagerWrapper extends EMBaseWrapper{
                             jsonObject = EMPageResultHelper.toJson(object);
                         } catch (JSONException e) {
                             e.printStackTrace();
-                        }finally {
+                        } finally {
                             updateObject(jsonObject);
                         }
                     }
@@ -184,25 +159,15 @@ public class EMRoomManagerWrapper extends EMBaseWrapper{
     private String fetchChatRoomInfoFromServer(JSONObject params, EMWrapperCallback callback)
             throws JSONException {
         String roomId = params.getString("roomId");
-        boolean fetchMembers = false;
-        if (params.has("fetchMembers")) {
-            fetchMembers = params.getBoolean("fetchMembers");
-        }
-        boolean finalFetchMembers = fetchMembers;
         asyncRunnable(() -> {
-            EMChatRoom room;
             try {
-                if (finalFetchMembers) {
-                    room = EMClient.getInstance().chatroomManager().fetchChatRoomFromServer(roomId, true);
-                }else {
-                    room = EMClient.getInstance().chatroomManager().fetchChatRoomFromServer(roomId);
-                }
+                EMChatRoom room = EMClient.getInstance().chatroomManager().fetchChatRoomFromServer(roomId);
                 JSONObject jo = null;
                 try {
                     jo = EMChatRoomHelper.toJson(room);
-                }catch (JSONException e) {
+                } catch (JSONException e) {
                     e.printStackTrace();
-                }finally {
+                } finally {
                     onSuccess(jo, callback);
                 }
             } catch (HyphenateException error) {
@@ -218,72 +183,6 @@ public class EMRoomManagerWrapper extends EMBaseWrapper{
         return EMHelper.getReturnJsonObject(EMChatRoomHelper.toJson(room)).toString();
     }
 
-    private String getAllChatRooms() throws JSONException {
-        List<EMChatRoom> list = EMClient.getInstance().chatroomManager().getAllChatRooms();
-        JSONArray jsonArray = new JSONArray();
-        for (EMChatRoom room : list) {
-            jsonArray.put(EMChatRoomHelper.toJson(room));
-        }
-        return EMHelper.getReturnJsonObject(jsonArray).toString();
-    }
-
-    private String createChatRoom(JSONObject params, EMWrapperCallback callback)
-            throws JSONException {
-        String subject = params.getString("name");
-        int maxUserCount = params.getInt("count");
-        String description = null;
-        if (params.has("desc")){
-            description = params.getString("desc");
-        }
-        String welcomeMessage = null;
-        if (params.has("msg")){
-            welcomeMessage = params.getString("msg");
-        }
-        List<String> membersList = new ArrayList<>();
-        JSONArray members;
-        if (params.has("userIds")){
-            members = params.getJSONArray("userIds");
-            for (int i = 0; i < members.length(); i++) {
-                membersList.add((String) members.get(i));
-            }
-        }
-
-        String finalDescription = description;
-        String finalWelcomeMessage = welcomeMessage;
-        asyncRunnable(() -> {
-            try {
-                EMChatRoom room = EMClient.getInstance().chatroomManager().createChatRoom(subject, finalDescription,
-                        finalWelcomeMessage, maxUserCount, membersList);
-                JSONObject jo = null;
-                try {
-                    jo = EMChatRoomHelper.toJson(room);
-                }catch (JSONException e) {
-                    e.printStackTrace();
-                }finally {
-                    onSuccess(jo, callback);
-                }
-            } catch (HyphenateException e) {
-                onError(e, callback);
-            }
-        });
-        return null;
-    }
-
-    private String destroyChatRoom(JSONObject params, EMWrapperCallback callback)
-            throws JSONException {
-        String roomId = params.getString("roomId");
-
-        asyncRunnable(() -> {
-            try {
-                EMClient.getInstance().chatroomManager().destroyChatRoom(roomId);
-                onSuccess(null, callback);
-            } catch (HyphenateException e) {
-                onError(e, callback);
-            }
-        });
-        return null;
-    }
-
     private String changeChatRoomSubject(JSONObject params, EMWrapperCallback callback)
             throws JSONException {
         String roomId = params.getString("roomId");
@@ -295,9 +194,9 @@ public class EMRoomManagerWrapper extends EMBaseWrapper{
                 JSONObject jo = null;
                 try {
                     jo = EMChatRoomHelper.toJson(room);
-                }catch (JSONException e) {
+                } catch (JSONException e) {
                     e.printStackTrace();
-                }finally {
+                } finally {
                     onSuccess(jo, callback);
                 }
             } catch (HyphenateException e) {
@@ -314,14 +213,13 @@ public class EMRoomManagerWrapper extends EMBaseWrapper{
 
         asyncRunnable(() -> {
             try {
-                EMChatRoom room = EMClient.getInstance().chatroomManager().changeChatroomDescription(roomId,
-                        description);
+                EMChatRoom room = EMClient.getInstance().chatroomManager().changeChatroomDescription(roomId, description);
                 JSONObject jo = null;
                 try {
                     jo = EMChatRoomHelper.toJson(room);
-                }catch (JSONException e) {
+                } catch (JSONException e) {
                     e.printStackTrace();
-                }finally {
+                } finally {
                     onSuccess(jo, callback);
                 }
             } catch (HyphenateException e) {
@@ -334,10 +232,7 @@ public class EMRoomManagerWrapper extends EMBaseWrapper{
     private String fetchChatRoomMembers(JSONObject params, EMWrapperCallback callback)
             throws JSONException {
         String roomId = params.getString("roomId");
-        String cursor = null;
-        if(params.has("cursor")) {
-            cursor = params.getString("cursor");
-        }
+        String cursor = params.has("cursor") ? params.getString("cursor") : null;
         int pageSize = params.getInt("pageSize");
 
         String finalCursor = cursor;
@@ -346,11 +241,11 @@ public class EMRoomManagerWrapper extends EMBaseWrapper{
                 EMCursorResult<String> cursorResult = EMClient.getInstance().chatroomManager()
                         .fetchChatRoomMembers(roomId, finalCursor, pageSize);
                 JSONObject jo = null;
-                try{
+                try {
                     jo = EMCursorResultHelper.toJson(cursorResult);
-                }catch (JSONException e) {
+                } catch (JSONException e) {
                     e.printStackTrace();
-                }finally {
+                } finally {
                     onSuccess(jo, callback);
                 }
             } catch (HyphenateException e) {
@@ -363,14 +258,9 @@ public class EMRoomManagerWrapper extends EMBaseWrapper{
     private String muteChatRoomMembers(JSONObject params, EMWrapperCallback callback)
             throws JSONException {
         String roomId = params.getString("roomId");
-        int duration = -1;
-        if (params.has("expireTime")){
-            duration = params.getInt("expireTime");
-        }
-        List<String> members = null;
-        if (params.has("userIds")){
-            members = EMHelper.stringListFromJsonArray(params.getJSONArray("userIds"));
-        }
+        long duration = params.optLong("expireTime", -1);
+        List<String> members = params.has("userIds") ? EMHelper.stringListFromJsonArray(params.getJSONArray("userIds")) : null;
+
         EMCommonValueCallback<EMChatRoom> callBack = new EMCommonValueCallback<EMChatRoom>(callback) {
             @Override
             public void onSuccess(EMChatRoom object) {
@@ -379,15 +269,13 @@ public class EMRoomManagerWrapper extends EMBaseWrapper{
                     jsonObject = EMChatRoomHelper.toJson(object);
                 } catch (JSONException e) {
                     e.printStackTrace();
-                }finally {
+                } finally {
                     updateObject(jsonObject);
                 }
             }
         };
 
-        EMClient.getInstance().chatroomManager().asyncMuteChatRoomMembers(roomId, members,
-                duration, callBack);
-
+        EMClient.getInstance().chatroomManager().asyncMuteChatRoomMembers(roomId, members, duration, callBack);
         return null;
     }
 
@@ -397,19 +285,18 @@ public class EMRoomManagerWrapper extends EMBaseWrapper{
         JSONArray muteMembers = params.getJSONArray("userIds");
         List<String> unMuteMembersList = new ArrayList<>();
         for (int i = 0; i < muteMembers.length(); i++) {
-            unMuteMembersList.add((String) muteMembers.get(i));
+            unMuteMembersList.add(muteMembers.getString(i));
         }
 
         asyncRunnable(() -> {
             try {
-                EMChatRoom room = EMClient.getInstance().chatroomManager().unMuteChatRoomMembers(roomId,
-                        unMuteMembersList);
+                EMChatRoom room = EMClient.getInstance().chatroomManager().unMuteChatRoomMembers(roomId, unMuteMembersList);
                 JSONObject jo = null;
                 try {
                     jo = EMChatRoomHelper.toJson(room);
-                }catch (JSONException e) {
+                } catch (JSONException e) {
                     e.printStackTrace();
-                }finally {
+                } finally {
                     onSuccess(jo, callback);
                 }
             } catch (HyphenateException e) {
@@ -430,9 +317,9 @@ public class EMRoomManagerWrapper extends EMBaseWrapper{
                 JSONObject jo = null;
                 try {
                     jo = EMChatRoomHelper.toJson(room);
-                }catch (JSONException e) {
+                } catch (JSONException e) {
                     e.printStackTrace();
-                }finally {
+                } finally {
                     onSuccess(jo, callback);
                 }
             } catch (HyphenateException e) {
@@ -453,9 +340,9 @@ public class EMRoomManagerWrapper extends EMBaseWrapper{
                 JSONObject jo = null;
                 try {
                     jo = EMChatRoomHelper.toJson(room);
-                }catch (JSONException e) {
+                } catch (JSONException e) {
                     e.printStackTrace();
-                }finally {
+                } finally {
                     onSuccess(jo, callback);
                 }
             } catch (HyphenateException e) {
@@ -476,9 +363,9 @@ public class EMRoomManagerWrapper extends EMBaseWrapper{
                 JSONObject jo = null;
                 try {
                     jo = EMChatRoomHelper.toJson(room);
-                }catch (JSONException e) {
+                } catch (JSONException e) {
                     e.printStackTrace();
-                }finally {
+                } finally {
                     onSuccess(jo, callback);
                 }
             } catch (HyphenateException e) {
@@ -499,12 +386,14 @@ public class EMRoomManagerWrapper extends EMBaseWrapper{
                 Map<String, Long> map = EMClient.getInstance().chatroomManager().fetchChatRoomMuteList(roomId, pageNum, pageSize);
                 JSONObject jsonObject = new JSONObject();
                 try {
-                    for (Map.Entry<String, Long> entry: map.entrySet()) {
-                        jsonObject.put(entry.getKey(), entry.getValue());
+                    if (map != null) {
+                        for (Map.Entry<String, Long> entry : map.entrySet()) {
+                            jsonObject.put(entry.getKey(), entry.getValue());
+                        }
                     }
-                }catch (JSONException e) {
+                } catch (JSONException e) {
                     e.printStackTrace();
-                }finally {
+                } finally {
                     onSuccess(jsonObject, callback);
                 }
             } catch (HyphenateException e) {
@@ -520,7 +409,7 @@ public class EMRoomManagerWrapper extends EMBaseWrapper{
         JSONArray members = params.getJSONArray("userIds");
         List<String> membersList = new ArrayList<>();
         for (int i = 0; i < members.length(); i++) {
-            membersList.add((String) members.get(i));
+            membersList.add(members.getString(i));
         }
 
         asyncRunnable(() -> {
@@ -529,9 +418,9 @@ public class EMRoomManagerWrapper extends EMBaseWrapper{
                 JSONObject jo = null;
                 try {
                     jo = EMChatRoomHelper.toJson(room);
-                }catch (JSONException e) {
+                } catch (JSONException e) {
                     e.printStackTrace();
-                }finally {
+                } finally {
                     onSuccess(jo, callback);
                 }
             } catch (HyphenateException e) {
@@ -547,19 +436,18 @@ public class EMRoomManagerWrapper extends EMBaseWrapper{
         JSONArray blockMembers = params.getJSONArray("userIds");
         List<String> blockMembersList = new ArrayList<>();
         for (int i = 0; i < blockMembers.length(); i++) {
-            blockMembersList.add((String) blockMembers.get(i));
+            blockMembersList.add(blockMembers.getString(i));
         }
 
         asyncRunnable(() -> {
             try {
-                EMChatRoom room = EMClient.getInstance().chatroomManager().blockChatroomMembers(roomId,
-                        blockMembersList);
+                EMChatRoom room = EMClient.getInstance().chatroomManager().blockChatroomMembers(roomId, blockMembersList);
                 JSONObject jo = null;
                 try {
                     jo = EMChatRoomHelper.toJson(room);
-                }catch (JSONException e) {
+                } catch (JSONException e) {
                     e.printStackTrace();
-                }finally {
+                } finally {
                     onSuccess(jo, callback);
                 }
             } catch (HyphenateException e) {
@@ -575,19 +463,18 @@ public class EMRoomManagerWrapper extends EMBaseWrapper{
         JSONArray blockMembers = params.getJSONArray("userIds");
         List<String> blockMembersList = new ArrayList<>();
         for (int i = 0; i < blockMembers.length(); i++) {
-            blockMembersList.add((String) blockMembers.get(i));
+            blockMembersList.add(blockMembers.getString(i));
         }
 
         asyncRunnable(() -> {
             try {
-                EMChatRoom room = EMClient.getInstance().chatroomManager().unblockChatRoomMembers(roomId,
-                        blockMembersList);
+                EMChatRoom room = EMClient.getInstance().chatroomManager().unblockChatRoomMembers(roomId, blockMembersList);
                 JSONObject jo = null;
                 try {
                     jo = EMChatRoomHelper.toJson(room);
-                }catch (JSONException e) {
+                } catch (JSONException e) {
                     e.printStackTrace();
-                }finally {
+                } finally {
                     onSuccess(jo, callback);
                 }
             } catch (HyphenateException e) {
@@ -605,8 +492,7 @@ public class EMRoomManagerWrapper extends EMBaseWrapper{
 
         asyncRunnable(() -> {
             try {
-                List<String> blockList = EMClient.getInstance().chatroomManager().fetchChatRoomBlackList(roomId,
-                        pageNum, pageSize);
+                List<String> blockList = EMClient.getInstance().chatroomManager().fetchChatRoomBlackList(roomId, pageNum, pageSize);
                 onSuccess(EMHelper.stringListToJsonArray(blockList), callback);
             } catch (HyphenateException e) {
                 onError(e, callback);
@@ -651,10 +537,10 @@ public class EMRoomManagerWrapper extends EMBaseWrapper{
         JSONArray jsonAry = params.getJSONArray("userIds");
         List<String> members = new ArrayList<>();
         for (int i = 0; i < jsonAry.length(); i++) {
-            members.add((String) jsonAry.get(i));
+            members.add(jsonAry.getString(i));
         }
 
-        EMClient.getInstance().chatroomManager().addToChatRoomWhiteList(roomId, members, new EMCommonValueCallback<EMChatRoom>(callback){
+        EMClient.getInstance().chatroomManager().addToChatRoomWhiteList(roomId, members, new EMCommonValueCallback<EMChatRoom>(callback) {
             @Override
             public void onSuccess(EMChatRoom object) {
                 JSONObject jsonObject = null;
@@ -662,7 +548,7 @@ public class EMRoomManagerWrapper extends EMBaseWrapper{
                     jsonObject = EMChatRoomHelper.toJson(object);
                 } catch (JSONException e) {
                     e.printStackTrace();
-                }finally {
+                } finally {
                     updateObject(jsonObject);
                 }
             }
@@ -675,10 +561,10 @@ public class EMRoomManagerWrapper extends EMBaseWrapper{
         JSONArray jsonAry = params.getJSONArray("userIds");
         List<String> members = new ArrayList<>();
         for (int i = 0; i < jsonAry.length(); i++) {
-            members.add((String) jsonAry.get(i));
+            members.add(jsonAry.getString(i));
         }
 
-        EMClient.getInstance().chatroomManager().removeFromChatRoomWhiteList(roomId, members, new EMCommonValueCallback<EMChatRoom>(callback){
+        EMClient.getInstance().chatroomManager().removeFromChatRoomWhiteList(roomId, members, new EMCommonValueCallback<EMChatRoom>(callback) {
             @Override
             public void onSuccess(EMChatRoom object) {
                 JSONObject jsonObject = null;
@@ -686,7 +572,7 @@ public class EMRoomManagerWrapper extends EMBaseWrapper{
                     jsonObject = EMChatRoomHelper.toJson(object);
                 } catch (JSONException e) {
                     e.printStackTrace();
-                }finally {
+                } finally {
                     updateObject(jsonObject);
                 }
             }
@@ -696,13 +582,24 @@ public class EMRoomManagerWrapper extends EMBaseWrapper{
 
     private String isMemberInChatRoomWhiteListFromServer(JSONObject params, EMWrapperCallback callback) throws JSONException {
         String roomId = params.getString("roomId");
-        EMClient.getInstance().chatroomManager().checkIfInChatRoomWhiteList(roomId, new EMCommonValueCallback<>(callback));
+        EMClient.getInstance().chatroomManager().checkIfInChatRoomWhiteList(roomId, new EMCommonValueCallback<Boolean>(callback) {
+            @Override
+            public void onSuccess(Boolean object) {
+                JSONObject jo = new JSONObject();
+                try {
+                    jo.put("ret", object);
+                    super.updateObject(jo);
+                } catch (JSONException e) {
+                    e.printStackTrace();
+                }
+            }
+        });
         return null;
     }
 
     private String fetchChatRoomWhiteListFromServer(JSONObject params, EMWrapperCallback callback) throws JSONException {
         String roomId = params.getString("roomId");
-        EMClient.getInstance().chatroomManager().fetchChatRoomWhiteList(roomId,  new EMCommonValueCallback<List<String>>(callback) {
+        EMClient.getInstance().chatroomManager().fetchChatRoomWhiteList(roomId, new EMCommonValueCallback<List<String>>(callback) {
             @Override
             public void onSuccess(List<String> object) {
                 updateObject(EMHelper.stringListToJsonArray(object));
@@ -721,7 +618,7 @@ public class EMRoomManagerWrapper extends EMBaseWrapper{
                     jsonObject = EMChatRoomHelper.toJson(object);
                 } catch (JSONException e) {
                     e.printStackTrace();
-                }finally {
+                } finally {
                     updateObject(jsonObject);
                 }
             }
@@ -739,7 +636,7 @@ public class EMRoomManagerWrapper extends EMBaseWrapper{
                     jsonObject = EMChatRoomHelper.toJson(object);
                 } catch (JSONException e) {
                     e.printStackTrace();
-                }finally {
+                } finally {
                     updateObject(jsonObject);
                 }
             }
@@ -750,21 +647,21 @@ public class EMRoomManagerWrapper extends EMBaseWrapper{
     private String fetchChatRoomAttributes(JSONObject params, EMWrapperCallback callback) throws JSONException {
         String roomId = params.getString("roomId");
         List<String> keys = new ArrayList<>();
-        if (params.has("list")){
+        if (params.has("list")) {
             JSONArray array = params.getJSONArray("list");
             for (int i = 0; i < array.length(); i++) {
                 keys.add(array.getString(i));
             }
         }
-        EMClient.getInstance().chatroomManager().asyncFetchChatroomAttributesFromServer(roomId, keys, new EMCommonValueCallback<Map<String,String>>(callback) {
+        EMClient.getInstance().chatroomManager().asyncFetchChatroomAttributesFromServer(roomId, keys, new EMCommonValueCallback<Map<String, String>>(callback) {
             @Override
-            public void onSuccess(Map<String,String> object) {
+            public void onSuccess(Map<String, String> object) {
                 JSONObject jsonObject = null;
-                try{
+                try {
                     jsonObject = EMHelper.stringMapToJsonObject(object);
-                }catch (JSONException e) {
+                } catch (JSONException e) {
                     e.printStackTrace();
-                }finally {
+                } finally {
                     updateObject(jsonObject);
                 }
             }
@@ -776,37 +673,29 @@ public class EMRoomManagerWrapper extends EMBaseWrapper{
         String roomId = params.getString("roomId");
         JSONObject attrs = params.optJSONObject("kv");
         Map<String, String> attributes = EMHelper.getMapStrStrFromJsonObject(attrs);
-        boolean autoDelete = false;
-        if (params.has("deleteWhenExit")) {
-            autoDelete = params.getBoolean("deleteWhenExit");
-        }
-        boolean forced = false;
-        if(params.has("forced")) {
-            forced = params.getBoolean("forced");
-        }
+        boolean autoDelete = params.optBoolean("deleteWhenExit", false);
+        boolean forced = params.optBoolean("forced", false);
 
         EMRoomManagerWrapper current = this;
-
-        EMResultCallBack<Map<String, Integer>> resultCallBack = (code, value) -> asyncRunnable(()->{
-            if (value.size() > 0 || code == EMError.EM_NO_ERROR) {
+        EMResultCallBack<Map<String, Integer>> resultCallBack = (code, value) -> asyncRunnable(() -> {
+            if ((value != null && value.size() > 0) || code == EMError.EM_NO_ERROR) {
                 JSONObject jsonObject = null;
-                try{
+                try {
                     jsonObject = EMHelper.intMapToJsonObject(value);
-                }catch (JSONException e) {
+                } catch (JSONException e) {
                     e.printStackTrace();
-                }finally {
+                } finally {
                     current.onSuccess(jsonObject, callback);
                 }
-            }else {
+            } else {
                 HyphenateException e = new HyphenateException(code, "");
                 current.onError(e, callback);
             }
         });
 
-
         if (forced) {
             EMClient.getInstance().chatroomManager().asyncSetChatroomAttributesForced(roomId, attributes, autoDelete, resultCallBack);
-        }else {
+        } else {
             EMClient.getInstance().chatroomManager().asyncSetChatroomAttributes(roomId, attributes, autoDelete, resultCallBack);
         }
         return null;
@@ -815,42 +704,43 @@ public class EMRoomManagerWrapper extends EMBaseWrapper{
     private String removeChatRoomAttributes(JSONObject params, EMWrapperCallback callback) throws JSONException {
         String roomId = params.getString("roomId");
         List<String> keys = new ArrayList<>();
-        if (params.has("list")){
+        if (params.has("list")) {
             JSONArray array = params.getJSONArray("list");
             for (int i = 0; i < array.length(); i++) {
                 keys.add(array.getString(i));
             }
         }
-
-        boolean forced = false;
-        if(params.has("forced")) {
-            forced = params.getBoolean("forced");
-        }
+        boolean forced = params.optBoolean("forced", false);
 
         EMRoomManagerWrapper current = this;
-        EMResultCallBack<Map<String, Integer>> resultCallBack = (code, value) -> asyncRunnable(()->{
-            if (value.size() > 0 || code == EMError.EM_NO_ERROR) {
+        EMResultCallBack<Map<String, Integer>> resultCallBack = (code, value) -> asyncRunnable(() -> {
+            if ((value != null && value.size() > 0) || code == EMError.EM_NO_ERROR) {
                 JSONObject jsonObject = null;
-                try{
+                try {
                     jsonObject = EMHelper.intMapToJsonObject(value);
-                }catch (JSONException e) {
+                } catch (JSONException e) {
                     e.printStackTrace();
-                }finally {
+                } finally {
                     current.onSuccess(jsonObject, callback);
                 }
-            }else {
+            } else {
                 HyphenateException e = new HyphenateException(code, "");
                 current.onError(e, callback);
             }
         });
-        if (forced){
+        if (forced) {
             EMClient.getInstance().chatroomManager().asyncRemoveChatRoomAttributesFromServerForced(roomId, keys, resultCallBack);
-        }else {
+        } else {
             EMClient.getInstance().chatroomManager().asyncRemoveChatRoomAttributesFromServer(roomId, keys, resultCallBack);
         }
         return null;
     }
-    
+
+    private String updateSelfNameCard(JSONObject params, EMWrapperCallback callback) {
+        onErrorCode(EMError.OPERATION_UNSUPPORTED, "ChatRoom updateSelfNameCard is not supported in Android SDK 5.3.0", callback);
+        return null;
+    }
+
     private void registerEaseListener() {
         emWrapperRoomListener = new EMWrapperRoomListener();
         EMClient.getInstance().chatroomManager().addChatRoomChangeListener(emWrapperRoomListener);

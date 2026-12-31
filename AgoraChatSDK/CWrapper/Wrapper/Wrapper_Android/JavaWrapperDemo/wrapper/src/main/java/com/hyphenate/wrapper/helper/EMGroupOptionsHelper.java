@@ -1,60 +1,60 @@
 package com.hyphenate.wrapper.helper;
 
+import com.hyphenate.chat.EMGroupConfigs;
 import com.hyphenate.chat.EMGroupManager;
-import com.hyphenate.chat.EMGroupOptions;
 
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.util.EnumSet;
+
 public class EMGroupOptionsHelper {
-    public static EMGroupOptions fromJson(JSONObject json) throws JSONException {
-        EMGroupOptions options = new EMGroupOptions();
-        options.maxUsers = json.getInt("maxCount");
-        options.inviteNeedConfirm = json.getBoolean("inviteNeedConfirm");
-        if (json.has("ext")){
-            options.extField = json.getString("ext");
+    public static EMGroupConfigs fromJson(JSONObject json) throws JSONException {
+        EMGroupConfigs configs = new EMGroupConfigs();
+        if (json == null) return configs;
+        configs.isPublic = json.optBoolean("isPublic", false);
+        configs.joinApprovalRequired = json.optBoolean("joinApprovalRequired", false);
+        configs.allowInvites = json.optBoolean("allowInvites", false);
+        configs.maxUsers = json.optInt("maxCount", 200);
+        configs.inviteNeedConfirm = json.optBoolean("inviteNeedConfirm", false);
+        if (json.has("ext") && !json.isNull("ext")) {
+            configs.extField = json.optString("ext", null);
         }
-        options.style = styleFromInt(json.getInt("style"));
-        return options;
+        return configs;
     }
 
-    public static JSONObject toJson(EMGroupOptions options) throws JSONException{
-        if (options == null) return null;
+    public static JSONObject toJson(EMGroupConfigs configs) throws JSONException {
+        if (configs == null) return null;
         JSONObject data = new JSONObject();
-        data.put("maxCount", options.maxUsers);
-        data.put("inviteNeedConfirm", options.inviteNeedConfirm);
-        data.put("ext", options.extField);
-        data.put("style", styleToInt(options.style));
+        data.put("isPublic", configs.isPublic);
+        data.put("joinApprovalRequired", configs.joinApprovalRequired);
+        data.put("allowInvites", configs.allowInvites);
+        data.put("maxCount", configs.maxUsers);
+        data.put("inviteNeedConfirm", configs.inviteNeedConfirm);
+        data.put("ext", configs.extField);
         return data;
     }
 
-    public static EMGroupManager.EMGroupStyle styleFromInt(int style) {
-        switch (style) {
-            case 0:
-                return EMGroupManager.EMGroupStyle.EMGroupStylePrivateOnlyOwnerInvite;
-            case 1:
-                return EMGroupManager.EMGroupStyle.EMGroupStylePrivateMemberCanInvite;
-            case 2:
-                return EMGroupManager.EMGroupStyle.EMGroupStylePublicJoinNeedApproval;
-            case 3:
-                return EMGroupManager.EMGroupStyle.EMGroupStylePublicOpenJoin;
+    public static EnumSet<EMGroupManager.EMGroupConfigsType> configTypesFromMask(int mask) {
+        EnumSet<EMGroupManager.EMGroupConfigsType> types = EnumSet.noneOf(EMGroupManager.EMGroupConfigsType.class);
+        if ((mask & EMGroupManager.EMGroupConfigsType.IS_PUBLIC.getValue()) != 0) {
+            types.add(EMGroupManager.EMGroupConfigsType.IS_PUBLIC);
         }
-
-        return EMGroupManager.EMGroupStyle.EMGroupStylePrivateOnlyOwnerInvite;
-    }
-
-    public static int styleToInt(EMGroupManager.EMGroupStyle style) {
-        switch (style) {
-            case EMGroupStylePrivateOnlyOwnerInvite:
-                return 0;
-            case EMGroupStylePrivateMemberCanInvite:
-                return 1;
-            case EMGroupStylePublicJoinNeedApproval:
-                return 2;
-            case EMGroupStylePublicOpenJoin:
-                return 3;
+        if ((mask & EMGroupManager.EMGroupConfigsType.JOIN_APPROVAL_REQUIRED.getValue()) != 0) {
+            types.add(EMGroupManager.EMGroupConfigsType.JOIN_APPROVAL_REQUIRED);
         }
-
-        return 0;
+        if ((mask & EMGroupManager.EMGroupConfigsType.ALLOW_INVITES.getValue()) != 0) {
+            types.add(EMGroupManager.EMGroupConfigsType.ALLOW_INVITES);
+        }
+        if ((mask & EMGroupManager.EMGroupConfigsType.MAX_USERS.getValue()) != 0) {
+            types.add(EMGroupManager.EMGroupConfigsType.MAX_USERS);
+        }
+        if ((mask & EMGroupManager.EMGroupConfigsType.INVITE_NEED_CONFIRM.getValue()) != 0) {
+            types.add(EMGroupManager.EMGroupConfigsType.INVITE_NEED_CONFIRM);
+        }
+        if ((mask & EMGroupManager.EMGroupConfigsType.EXT.getValue()) != 0) {
+            types.add(EMGroupManager.EMGroupConfigsType.EXT);
+        }
+        return types;
     }
 }

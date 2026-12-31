@@ -52,6 +52,8 @@ namespace AgoraChat
         [DllImport(MyLibName)]
 #if _WIN32
         private extern static void _NativeCall(string manager, string method, [In, MarshalAs(UnmanagedType.LPTStr)] string jsonString = null, string callbackId = null);
+#elif NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_0_OR_GREATER || UNITY_2021_2_OR_NEWER
+        private extern static void _NativeCall([In, MarshalAs(UnmanagedType.LPUTF8Str)] string manager, [In, MarshalAs(UnmanagedType.LPUTF8Str)] string method, [In, MarshalAs(UnmanagedType.LPUTF8Str)] string jsonString = null, [In, MarshalAs(UnmanagedType.LPUTF8Str)] string callbackId = null);
 #else
         private extern static void _NativeCall(string manager, string method, [In] string jsonString = null, string callbackId = null);
 #endif
@@ -59,6 +61,8 @@ namespace AgoraChat
         [DllImport(MyLibName)]
 #if _WIN32
         private extern static IntPtr _NativeGet(string manager, string method, [In, MarshalAs(UnmanagedType.LPTStr)] string jsonString = null, string callbackId = null);
+#elif NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_0_OR_GREATER || UNITY_2021_2_OR_NEWER
+        private extern static IntPtr _NativeGet([In, MarshalAs(UnmanagedType.LPUTF8Str)] string manager, [In, MarshalAs(UnmanagedType.LPUTF8Str)] string method, [In, MarshalAs(UnmanagedType.LPUTF8Str)] string jsonString = null, [In, MarshalAs(UnmanagedType.LPUTF8Str)] string callbackId = null);
 #else
         private extern static IntPtr _NativeGet(string manager, string method, [In] string jsonString = null, string callbackId = null);
 #endif

@@ -1,7 +1,9 @@
 package com.hyphenate.wrapper.listeners;
 
 import com.hyphenate.EMContactListener;
+import com.hyphenate.chat.EMContact;
 import com.hyphenate.wrapper.EMWrapperHelper;
+import com.hyphenate.wrapper.helper.EMContactHelper;
 import com.hyphenate.wrapper.util.EMSDKMethod;
 import com.hyphenate.wrapper.util.EMWrapperThreadUtil;
 
@@ -60,6 +62,19 @@ public class EMWrapperContactListener implements EMContactListener {
         try {
             data.put("userId", userName);
             post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.contactListener, EMSDKMethod.onFriendRequestDeclined, data.toString()));
+        } catch (JSONException e) {
+            e.printStackTrace();
+        }
+    }
+
+    @Override
+    public void onContactInfoUpdate(EMContact contact) {
+        if (contact == null) return;
+        try {
+            JSONObject data = EMContactHelper.toJson(contact);
+            if (data != null) {
+                post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.contactListener, EMSDKMethod.onContactInfoUpdate, data.toString()));
+            }
         } catch (JSONException e) {
             e.printStackTrace();
         }

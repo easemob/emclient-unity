@@ -2,15 +2,15 @@ package com.hyphenate.wrapper.helper;
 
 import com.hyphenate.chat.EMChatRoom;
 import com.hyphenate.chat.EMChatThread;
+import com.hyphenate.chat.EMContact;
 import com.hyphenate.chat.EMConversation;
 import com.hyphenate.chat.EMCursorResult;
 import com.hyphenate.chat.EMGroup;
 import com.hyphenate.chat.EMGroupInfo;
 import com.hyphenate.chat.EMGroupMemberInfo;
-import com.hyphenate.chat.EMGroupReadAck;
+import com.hyphenate.chat.EMGroupReadReceipt;
 import com.hyphenate.chat.EMMessage;
 import com.hyphenate.chat.EMMessageReaction;
-import com.hyphenate.chat.EMContact;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -24,7 +24,7 @@ public class EMCursorResultHelper {
         JSONObject data = new JSONObject();
         data.put("cursor", result.getCursor());
         JSONArray jsonList = new JSONArray();
-        if (result.getData() != null){
+        if (result.getData() != null) {
             List list = (List) result.getData();
             for (Object obj : list) {
                 if (obj instanceof EMMessage) {
@@ -39,8 +39,8 @@ public class EMCursorResultHelper {
                     jsonList.put(EMChatRoomHelper.toJson((EMChatRoom) obj));
                 }
 
-                if (obj instanceof EMGroupReadAck) {
-                    jsonList.put(EMGroupAckHelper.toJson((EMGroupReadAck) obj));
+                if (obj instanceof EMGroupReadReceipt) {
+                    jsonList.put(EMGroupAckHelper.toJson((EMGroupReadReceipt) obj));
                 }
 
                 if (obj instanceof String) {

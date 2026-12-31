@@ -18,21 +18,21 @@
     if (self = [super init]) {
         [self registerEaseListener];
     }
-    
+
     return self;
 }
 
 - (NSString *)onMethodCall:(NSString *)method
                     params:(NSDictionary *)params
                   callback:(EMWrapperCallback *)callback {
-    
+
     NSString *ret = nil;
     if ([getReactionList isEqualToString:method]) {
         ret = [self getReactionList:params callback:callback];
-    } else if ([groupAckCount isEqualToString:method]) {
-        ret = [self groupAckCount:params callback:callback];
     } else if ([getChatThread isEqualToString:method]) {
         ret = [self getChatThread:params callback:callback];
+    } else if ([getHasDeliverAck isEqualToString:method]) {
+        ret = [self getHasDeliverAck:params callback:callback];
     } else if ([getPinnedInfo isEqualToString:method]) {
         ret = [self getPinnedInfo:params callback:callback];
     } else {
@@ -47,18 +47,18 @@
     for (EMMessageReaction *reaction in msg.reactionList) {
         [list addObject:[reaction toJson]];
     }
-    
-    return [[EMHelper getReturnJsonObject:list] toJsonString];
-}
 
-- (NSString *)groupAckCount:(NSDictionary *)params callback:(EMWrapperCallback *)callback {
-    EMChatMessage *msg = [self getMessage:params];
-    return [[EMHelper getReturnJsonObject:@(msg.groupAckCount)] toJsonString];
+    return [[EMHelper getReturnJsonObject:list] toJsonString];
 }
 
 - (NSString *)getChatThread:(NSDictionary *)params callback:(EMWrapperCallback *)callback {
     EMChatMessage *msg = [self getMessage:params];
     return [[EMHelper getReturnJsonObject:[msg.chatThread toJson]] toJsonString];
+}
+
+- (NSString *)getHasDeliverAck:(NSDictionary *)params callback:(EMWrapperCallback *)callback {
+    EMChatMessage *msg = [self getMessage:params];
+    return [[EMHelper getReturnJsonObject:@(msg ? msg.isDeliverAcked : NO)] toJsonString];
 }
 
 - (EMChatMessage *)getMessage:(NSDictionary *)params {
@@ -68,7 +68,7 @@
 }
 
 - (NSString *)getPinnedInfo:(NSDictionary *)param
-                           callback:(EMWrapperCallback *)callback {
+                   callback:(EMWrapperCallback *)callback {
     NSString *msgId = param[@"msgId"];
 
     EMChatMessage *msg = [EMClient.sharedClient.chatManager getMessageWithMessageId:msgId];
@@ -81,7 +81,7 @@
     return nil;
 }
 
-- (void)registerEaseListener{
-    
+- (void)registerEaseListener {
+
 }
 @end

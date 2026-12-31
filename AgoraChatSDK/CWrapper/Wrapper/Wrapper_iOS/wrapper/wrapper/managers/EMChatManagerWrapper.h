@@ -10,7 +10,7 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-@interface EMChatManagerWrapper : EMBaseManager <EMChatManagerDelegate>
+@interface EMChatManagerWrapper : EMBaseManager <EMChatManagerDelegate, EMConversationDelegate>
 
 @end
 

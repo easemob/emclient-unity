@@ -10,22 +10,25 @@ public class EMGroupMemberInfoHelper {
     public static EMGroupMemberInfo fromJson(JSONObject json) throws JSONException {
         // Note: EMGroupMemberInfo doesn't have a public constructor,
         // so we cannot create an instance from JSON in the wrapper layer.
-        // This method is kept for potential future use if the SDK provides
-        // a way to create EMGroupMemberInfo instances.
         return null;
     }
 
     public static JSONObject toJson(EMGroupMemberInfo info) throws JSONException {
         if (info == null) return null;
-        
+
         JSONObject data = new JSONObject();
-        data.put("memberId", info.getMemberId());
+        data.put("memberId", info.getUserId());
         data.put("joinedTimestamp", info.getJoinTime());
         data.put("role", roleToInt(info.getRole()));
+        data.put("namecard", info.getNamecard() != null ? info.getNamecard() : "");
+        data.put("avatar", info.getAvatarUrl() != null ? info.getAvatarUrl() : "");
+        data.put("nickname", info.getNickname() != null ? info.getNickname() : "");
+        data.put("updateTime", 0L);
         return data;
     }
 
     public static int roleToInt(EMGroup.EMGroupPermissionType role) {
+        if (role == null) return -1;
         switch (role) {
             case none:
                 return -1;
@@ -53,4 +56,3 @@ public class EMGroupMemberInfoHelper {
         return EMGroup.EMGroupPermissionType.none;
     }
 }
-

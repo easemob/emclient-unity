@@ -11,8 +11,9 @@
 NS_ASSUME_NONNULL_BEGIN
 
 @interface EMChatMessage (Helper) <EaseModeToJson>
-+ (EMChatMessage *)fromJson:(NSDictionary *)aJson;
-+ (NSDictionary *)extFromJson:(NSDictionary *)aJson;
++ (nullable EMChatMessage *)fromJson:(NSDictionary *)aJson;
++ (nullable NSDictionary *)extFromJson:(NSDictionary *)aJson;
++ (nullable NSDictionary *)extToJson:(nullable NSDictionary *)aExt;
 - (NSDictionary *)toJson;
 
 + (EMChatType)chatTypeFromInt:(int)aType;
@@ -20,12 +21,38 @@ NS_ASSUME_NONNULL_BEGIN
 @end
 
 @interface EMMessageBody (Helper) <EaseModeToJson>
-+ (EMMessageBody *)fromJson:(NSDictionary *)aJson;
++ (nullable EMMessageBody *)fromJson:(NSDictionary *)aJson;
++ (EMMessageBodyType)bodyTypeFromInt:(int)aType;
++ (int)bodyTypeToInt:(EMMessageBodyType)aType;
 - (NSDictionary *)toJson;
 @end
 
 @interface EMTextMessageBody (Helper)
 + (EMMessageBody *)fromJson:(NSDictionary *)aJson;
+- (NSDictionary *)toJson;
+@end
+
+@interface EMMessageReadReceipt (Helper) <EaseModeToJson>
+- (NSDictionary *)toJson;
+@end
+
+@interface EMMessageSenderInfo (Helper) <EaseModeToJson>
+- (NSDictionary *)toJson;
+@end
+
+@interface EMStreamChunk (Helper) <EaseModeToJson>
+- (NSDictionary *)toJson;
+@end
+
+@interface EMVoiceParam (Helper)
++ (nullable EMVoiceParam *)fromJson:(nullable NSDictionary *)aJson;
+@end
+
+@interface EMMessageSearchOption (Helper)
++ (EMMessageSearchOption *)fromJson:(nullable NSDictionary *)aJson;
+@end
+
+@interface EMSearchServerMessageResult (Helper) <EaseModeToJson>
 - (NSDictionary *)toJson;
 @end
 

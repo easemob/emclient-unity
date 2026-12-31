@@ -9,7 +9,7 @@ import org.json.JSONObject;
 import java.util.Iterator;
 
 public class EMConversationHelper {
-    public static JSONObject toJson(EMConversation conversation){
+    public static JSONObject toJson(EMConversation conversation) {
         if (conversation == null) return null;
         JSONObject data = new JSONObject();
 
@@ -20,15 +20,14 @@ public class EMConversationHelper {
             data.put("ext", jsonStringToMap(conversation.getExtField()));
             data.put("isPinned", conversation.isPinned());
             data.put("pinnedTime", conversation.getPinnedTime());
+            String convName = conversation.getConversationName();
+            data.put("conversationName", convName != null ? convName : "");
+            String convAvatar = conversation.getConversationAvatar();
+            data.put("conversationAvatar", convAvatar != null ? convAvatar : "");
         } catch (JSONException e) {
-
-        } finally {
-            // 不返回，每次取得时候都从原生取最新的
-//            data.put("unreadCount", conversation.getUnreadMsgCount());
-//            data.put("latestMessage", EMMessageHelper.toJson(conversation.getLastMessage()));
-//            data.put("lastReceivedMessage", EMMessageHelper.toJson(conversation.getLatestMessageFromOthers()));
-            return data;
+            // ignore
         }
+        return data;
     }
 
     public static EMConversation.EMConversationType typeFromInt(int type) {
@@ -45,6 +44,7 @@ public class EMConversationHelper {
     }
 
     public static int typeToInt(EMConversation.EMConversationType type) {
+        if (type == null) return 0;
         switch (type) {
             case Chat:
                 return 0;

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <DemoTfm Condition="'$(DemoTfm)' == ''">net8.0</DemoTfm>
+    <TargetFramework>$(DemoTfm)</TargetFramework>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <DefineConstants>$(DefineConstants);UNITY_STANDALONE;UNITY_STANDALONE_WIN</DefineConstants>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="UnityStubs.cs" />
+    <Compile Include="Program.cs" />
+    <Compile Include="..\..\AgoraChatSDK\AgoraChat\**\*.cs" Exclude="..\..\AgoraChatSDK\AgoraChat\obj\**;..\..\AgoraChatSDK\AgoraChat\bin\**;..\..\AgoraChatSDK\AgoraChat\Properties\**" />
+  </ItemGroup>
+</Project>

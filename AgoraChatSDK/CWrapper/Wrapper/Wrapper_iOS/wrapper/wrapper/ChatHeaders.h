@@ -38,6 +38,7 @@
 #define EMMessageBodyTypeCmd AgoraChatMessageBodyTypeCmd
 #define EMMessageBodyTypeCustom AgoraChatMessageBodyTypeCustom
 #define EMMessageBodyTypeCombine AgoraChatMessageBodyTypeCombine
+#define EMMessageBodyTypeMultiBody AgoraChatMessageBodyTypeMultiBody
 
 
 #define EMSilentModeTime AgoraChatSilentModeTime
@@ -95,21 +96,25 @@
 
 #define EMMessageSearchDirection AgoraChatMessageSearchDirection
 
-#define EMGroupStylePrivateOnlyOwnerInvite AgoraChatGroupStylePrivateOnlyOwnerInvite
-#define EMGroupStylePrivateMemberCanInvite AgoraChatGroupStylePrivateMemberCanInvite
-#define EMGroupStylePublicJoinNeedApproval AgoraChatGroupStylePublicJoinNeedApproval
-#define EMGroupStylePublicOpenJoin AgoraChatGroupStylePublicOpenJoin
-
 #define EMPresenceManagerDelegate AgoraChatPresenceManagerDelegate
 #define EMConversation AgoraChatConversation
+#define EMConversationDelegate AgoraChatConversationDelegate
 #define EMPresenceStatusDetail AgoraChatPresenceStatusDetail
 
 #define EMContact AgoraChatContact
 #define EMMessagePinInfo AgoraChatMessagePinInfo
 #define EMMessagePinOperation AgoraChatMessagePinOperation
 #define EMGroup AgoraChatGroup
-#define EMGroupOptions AgoraChatGroupOptions
-#define EMGroupSharedFile AgoraChatGroupSharedFile 
+#define EMGroupConfigs AgoraChatGroupConfigs
+#define EMGroupConfigsType AgoraChatGroupConfigsType
+#define EMGroupConfigsTypeAllowInvites AgoraChatGroupConfigsTypeAllowInvites
+#define EMGroupConfigsTypeMaxUsers AgoraChatGroupConfigsTypeMaxUsers
+#define EMGroupConfigsTypeInviteNeedConfirm AgoraChatGroupConfigsTypeInviteNeedConfirm
+#define EMGroupConfigsTypeJoinApprovalRequired AgoraChatGroupConfigsTypeJoinApprovalRequired
+#define EMGroupConfigsTypeIsPublic AgoraChatGroupConfigsTypeIsPublic
+#define EMGroupConfigsTypeExt AgoraChatGroupConfigsTypeExt
+#define EMGroupMemberInfo AgoraChatGroupMemberInfo
+#define EMGroupSharedFile AgoraChatGroupSharedFile
 #define EMConversationFilter AgoraChatConversationFilter
 #define EMPushOptions AgoraChatPushOptions
 
@@ -124,6 +129,7 @@
 
 #define EMContactManagerDelegate AgoraChatContactManagerDelegate
 #define EMChatroomManagerDelegate AgoraChatroomManagerDelegate
+#define EMUserInfoManagerDelegate AgoraChatUserInfoManagerDelegate
 
 #define EMMessageSearchScope AgoraChatMessageSearchScope
 #define EMMessageSearchScopeContent AgoraChatMessageSearchScopeContent
@@ -133,11 +139,30 @@
 #define EMThreadOperation AgoraChatThreadOperation
 
 #define EMMarkType AgoraChatMarkType
+#define EMDataSyncType AgoraChatDataSyncType
+#define EMDataSyncTypeNone AgoraChatDataSyncTypeNone
+#define EMDataSyncTypeConversations AgoraChatDataSyncTypeConversations
+#define EMDataSyncTypeContacts AgoraChatDataSyncTypeContacts
+#define EMDataSyncTypeJoinedGroups AgoraChatDataSyncTypeJoinedGroups
 
 #define EMChatManagerDelegate AgoraChatManagerDelegate
 #define EMPushDisplayStyle AgoraChatPushDisplayStyle
-#define EMGroupStyle AgoraChatGroupStyle
-#define EMGroupMessageAck AgoraChatGroupMessageAck
+#define EMGroupReadReceipt AgoraChatGroupReadReceipt
+#define EMMessageReadReceipt AgoraChatMessageReadReceipt
+#define EMMessageSenderInfo AgoraChatMessageSenderInfo
+#define EMStreamChunk AgoraChatStreamChunk
+#define EMStreamChunkStatus AgoraChatStreamChunkStatus
+#define EMVoiceParam AgoraChatVoiceParam
+#define EMVoiceFormat AgoraChatVoiceFormat
+#define EMVoiceFormatPCM AgoraChatVoiceFormatPCM
+#define EMVoiceFormatAMR AgoraChatVoiceFormatAMR
+#define EMVoiceFormatMP3 AgoraChatVoiceFormatMP3
+#define EMMessageSearchOption AgoraChatMessageSearchOption
+#define EMKeywordListMatchType AgoraChatKeywordListMatchType
+#define EMKeywordListMatchTypeOR AgoraChatKeywordListMatchTypeOR
+#define EMKeywordListMatchTypeAND AgoraChatKeywordListMatchTypeAND
+#define EMSearchServerMessageResult AgoraChatSearchServerMessageResult
+
 #define EMUserInfoType AgoraChatUserInfoType
 #define EMUserInfoTypeNickName AgoraChatUserInfoTypeNickName
 #define EMUserInfoTypeAvatarURL AgoraChatUserInfoTypeAvatarURL
@@ -162,7 +187,6 @@
 #define EMErrorCode AgoraChatErrorCode
 #define EMErrorServerServingForbidden AgoraChatErrorServerServingForbidden
 #define EMErrorUserNotLogin AgoraChatErrorUserNotLogin
-#define EMErrorServerServingForbidden AgoraChatErrorServerServingForbidden
 #define EMErrorAppActiveNumbersReachLimitation AgoraChatErrorAppActiveNumbersReachLimitation
 #define EMErrorUserKickedByChangePassword AgoraChatErrorUserKickedByChangePassword
 #define EMErrorUserLoginTooManyDevices AgoraChatErrorUserLoginTooManyDevices
@@ -170,12 +194,15 @@
 #define EMErrorUserAuthenticationFailed AgoraChatErrorUserAuthenticationFailed
 #define EMErrorMessageInvalid AgoraChatErrorMessageInvalid
 #define EMErrorInvalidParam AgoraChatErrorInvalidParam
+#define EMErrorOperationUnsupported AgoraChatErrorOperationUnsupported
 
 #define EMClientDelegate AgoraChatClientDelegate
 #define EMMultiDevicesDelegate AgoraChatMultiDevicesDelegate
 
 #define EMConnectionState AgoraChatConnectionState
 #define EMConnectionConnected AgoraChatConnectionConnected
+#define EMConnectionDisconnected AgoraChatConnectionDisconnected
+#define EMConnectionConnecting AgoraChatConnectionConnecting
 
 #define EMMultiDevicesEvent AgoraChatMultiDevicesEvent
 
@@ -191,12 +218,10 @@
 #define EMThreadOperationUpdate AgoraChatThreadOperationUpdate
 #define EMThreadOperationDelete AgoraChatThreadOperationDelete
 #define EMThreadOperationUpdate_msg AgoraChatThreadOperationUpdate_msg
-#define EMConnectionDisconnected AgoraChatConnectionDisconnected
 #define EMMultiDevicesEventContactAccept AgoraChatMultiDevicesEventContactAccept
 #define EMMultiDevicesEventGroupInviteAccept AgoraChatMultiDevicesEventGroupInviteAccept
 #define EMMultiDevicesEventChatThreadJoin AgoraChatMultiDevicesEventChatThreadJoin
 #define EMErrorGeneral AgoraChatErrorGeneral
-#define EMMultiDevicesEventChatThreadJoin AgoraChatMultiDevicesEventChatThreadJoin
 #define EMMessageDirectionSend AgoraChatMessageDirectionSend
 #define EMMessageDirectionReceive AgoraChatMessageDirectionReceive
 #define EMMessageStatusPending AgoraChatMessageStatusPending
@@ -208,8 +233,17 @@
 
 #else
 
+#if __has_include(<HyphenateChat/HyphenateChat.h>)
 #import <HyphenateChat/HyphenateChat.h>
 #import <HyphenateChat/EMOptions+PrivateDeploy.h>
-
+#else
+#import "EMClient.h"
+#import "EMClientDelegate.h"
+#import "EMMultiDevicesDelegate.h"
+#import "EMMessageReactionChange.h"
+#import "EMMessageReaction.h"
+#import "EMMessageReadReceipt.h"
+#import "EMOptions+PrivateDeploy.h"
 #endif
 
+#endif

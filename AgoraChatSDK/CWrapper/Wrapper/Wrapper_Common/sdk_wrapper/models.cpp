@@ -443,10 +443,12 @@ namespace sdk_wrapper
             configs->setAutoDownloadThumbnail(is_auto_download);
         }
 
+#ifndef _WIN32
         if (jnode.HasMember("myUUID") && jnode["myUUID"].IsString()) {
             string myUUID = jnode["myUUID"].GetString();
             configs->setDeviceUuid(myUUID);
         }
+#endif
 
         if (jnode.HasMember("enableEmptyConversation") && jnode["enableEmptyConversation"].IsBool()) {
             bool enable_empty_conversation = jnode["enableEmptyConversation"].GetBool();

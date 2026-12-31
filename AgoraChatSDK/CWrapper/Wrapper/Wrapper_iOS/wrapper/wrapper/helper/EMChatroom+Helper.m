@@ -1,5 +1,5 @@
 //
-//  EMChatroom+Flutter.m
+//  EMChatroom+Helper.m
 //  im_flutter_sdk
 //
 //  Created by 杜洁鹏 on 2020/9/27.
@@ -19,14 +19,14 @@
     ret[@"adminList"] = self.adminList;
     ret[@"memberList"] = self.memberList;
     ret[@"blockList"] = self.blacklist;
-    ret[@"muteList"] = self.muteList;
+    ret[@"muteList"] = self.muteMembers;
     ret[@"isMuteAll"] = @(self.isMuteAllMembers);
     ret[@"announcement"] = self.announcement;
     ret[@"permissionType"] = @([self premissionTypeToInt:self.permissionType]);
     ret[@"createTimestamp"] = @(self.createTimestamp);
     ret[@"isInAllowList"] = @(self.isInWhitelist);
     ret[@"muteUntilTimeStamp"] = @(self.muteExpireTimestamp);
-    
+
     return ret;
 }
 
@@ -34,24 +34,16 @@
     int ret = -1;
     switch (type) {
         case EMChatroomPermissionTypeNone:
-        {
             ret = -1;
-        }
             break;
         case EMChatroomPermissionTypeMember:
-        {
             ret = 0;
-        }
             break;
         case EMChatroomPermissionTypeAdmin:
-        {
             ret = 1;
-        }
             break;
         case EMChatroomPermissionTypeOwner:
-        {
             ret = 2;
-        }
             break;
         default:
             break;

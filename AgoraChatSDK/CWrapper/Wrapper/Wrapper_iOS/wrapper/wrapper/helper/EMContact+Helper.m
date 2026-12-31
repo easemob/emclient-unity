@@ -10,8 +10,10 @@
 @implementation EMContact (Helper)
 - (NSDictionary *)toJson {
     NSMutableDictionary *data = [NSMutableDictionary dictionary];
-    data[@"userId"] = self.userId;
-    data[@"remark"] = self.remark;
+    data[@"userId"] = self.userId ?: @"";
+    data[@"remark"] = self.remark ?: @"";
+    data[@"createdAt"] = @(self.addTimestamp);
+    data[@"updatedAt"] = @(0);
     return data;
 }
 @end

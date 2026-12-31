@@ -17,7 +17,7 @@
 #import "DelegateTester.h"
 
 
-@interface EMClientWrapper () 
+@interface EMClientWrapper ()
 
 @end
 
@@ -29,16 +29,16 @@
     dispatch_once(&onceToken, ^{
         wrapper_ = [[EMClientWrapper alloc] init];
     });
-    
+
     return wrapper_;
 }
 
 
 - (instancetype)init {
     if (self = [super init]) {
-        
+
     }
-    
+
     return self;
 }
 
@@ -49,57 +49,48 @@
     NSString *ret = nil;
     if ([method isEqualToString:runDelegateTester]) {
         return [self runDelegateTester];
-    }
-    else if ([method isEqualToString:init]) {
+    } else if ([method isEqualToString:init]) {
         return [self sdkInit:params callback:callback];
-    }else if ([method isEqualToString:createAccount]) {
-        return [self createAccount:params callback:callback];
-    }else if ([method isEqualToString:login]) {
-        return [self login:params callback:callback];
-    }else if ([method isEqualToString:logout]) {
+    } else if ([method isEqualToString:loginWithToken]) {
+        return [self loginWithToken:params callback:callback];
+    } else if ([method isEqualToString:logout]) {
         return [self logout:params callback:callback];
-    }else if ([method isEqualToString:changeAppKey]) {
+    } else if ([method isEqualToString:changeAppKey]) {
         return [self changeAppKey:params callback:callback];
-    }else if ([method isEqualToString:changeAppId]) {
+    } else if ([method isEqualToString:changeAppId]) {
         return [self changeAppId:params callback:callback];
-    }else if ([method isEqualToString:uploadLog]) {
+    } else if ([method isEqualToString:uploadLog]) {
         return [self uploadLog:params callback:callback];
-    }else if ([method isEqualToString:compressLogs]) {
+    } else if ([method isEqualToString:compressLogs]) {
         return [self compressLogs:params callback:callback];
-    }else if ([method isEqualToString:getLoggedInDevicesFromServer]) {
-        return [self getLoggedInDevicesFromServer:params callback:callback];
-    }else if ([method isEqualToString:kickDevice]) {
-        return [self kickDevice:params callback:callback];
-    }else if ([method isEqualToString:kickAllDevices]) {
-        return [self kickAllDevices:params callback:callback];
-    }else if ([method isEqualToString:isLoggedInBefore]) {
-        return [self isLoggedInBefore:params callback:callback];
-    }else if ([method isEqualToString:getCurrentUser]) {
+    } else if ([method isEqualToString:getCurrentUser]) {
         return [self getCurrentUser:params callback:callback];
-    }else if ([method isEqualToString:loginWithAgoraToken]) {
-        return [self loginWithAgoraToken:params callback:callback];
-    }else if ([method isEqualToString:getToken]) {
+    } else if ([method isEqualToString:getToken]) {
         return [self getToken:params callback:callback];
-    }else if ([method isEqualToString:isConnected]) {
+    } else if ([method isEqualToString:isConnected]) {
         return [self isConnected:params callback:callback];
-    }else if ([method isEqualToString:renewToken]) {
+    } else if ([method isEqualToString:connectionState]) {
+        return [self connectionState:params callback:callback];
+    } else if ([method isEqualToString:getCorrectedTimestampMs]) {
+        return [self getCorrectedTimestampMs:params callback:callback];
+    } else if ([method isEqualToString:renewToken]) {
         return [self renewToken:params callback:callback];
-    }else if ([method isEqualToString:startCallback]) {
-//        return [self startCallback:params callback:callback];
-    }else if ([method isEqualToString:kickDeviceWithToken]) {
+    } else if ([method isEqualToString:startCallback]) {
+        return nil;
+    } else if ([method isEqualToString:clearResource]) {
+        return nil;
+    } else if ([method isEqualToString:kickDeviceWithToken]) {
         return [self kickDeviceWithToken:params callback:callback];
-    }else if ([method isEqualToString:kickAllDevicesWithToken]) {
+    } else if ([method isEqualToString:kickAllDevicesWithToken]) {
         return [self kickAllDevicesWithToken:params callback:callback];
-    }else if ([method isEqualToString:getLoggedInDevicesFromServerWithToken]) {
+    } else if ([method isEqualToString:getLoggedInDevicesFromServerWithToken]) {
         return [self getLoggedInDevicesFromServerWithToken:params callback:callback];
-    }else {
+    } else {
         [super onMethodCall:method params:params callback:callback];
     }
-    
+
     return ret;
 }
-
-
 
 
 - (NSString *)runDelegateTester {
@@ -111,26 +102,13 @@
     NSDictionary *jo = params[@"options"];
     EMOptions *options = [EMOptions fromJson:jo];
     EMError *err = [EMClient.sharedClient initializeSDKWithOptions:options];
-    if(err != nil) {
+    if (err != nil) {
         return [[EMHelper getReturnJsonObject:@(err.code)] toJsonString];
     }
     [self bindingManagers];
     [self registerEaseListener];
     [self wrapperCallback:callback error:nil object:nil];
     return [[EMHelper getReturnJsonObject:@(0)] toJsonString];
-}
-
-- (NSString *)createAccount:(NSDictionary *)params callback:(EMWrapperCallback *)callback {
-    NSString *username = params[@"userId"];
-    NSString *pwd = params[@"password"];
-    __weak EMBaseManager *weakSelf = self;
-    [EMClient.sharedClient registerWithUsername:username
-                                    password:pwd
-                                  completion:^(NSString * _Nonnull aUsername, EMError * _Nullable aError)
-     {
-        [weakSelf wrapperCallback:callback error:aError object:nil];
-    }];
-    return nil;
 }
 
 - (NSString *)changeAppKey:(NSDictionary *)params callback:(EMWrapperCallback *)callback {
@@ -147,82 +125,63 @@
     return nil;
 }
 
-- (NSString *)login:(NSDictionary *)params callback:(EMWrapperCallback *)callback {
-    Boolean isToken = [params[@"isToken"] boolValue];
-    NSString *userId = params[@"userId"];
-    NSString *pwdOrToken = params[@"pwdOrToken"];
-    
+- (NSString *)loginWithToken:(NSDictionary *)params callback:(EMWrapperCallback *)callback {
+    NSString *userId = params[@"userId"] ?: @"";
+    NSString *token = params[@"token"] ?: @"";
     __weak EMBaseManager *weakSelf = self;
-    
-    void(^result)(NSString *, EMError *) = ^(NSString *username, EMError *err) {
-        [weakSelf wrapperCallback:callback error:err object:nil];
-    };
-    
-    if (isToken) {
-        [EMClient.sharedClient loginWithUsername:userId
-                                           token:pwdOrToken
-                                      completion:^(NSString * _Nonnull aUsername, EMError * _Nullable aError)
-         {
-            result(aUsername, aError);
-        }];
-    }else {
-        [EMClient.sharedClient loginWithUsername:userId
-                                        password:pwdOrToken
-                                      completion:^(NSString * _Nonnull aUsername, EMError * _Nullable aError)
-         {
-            result(aUsername, aError);
-        }];
-    }
-    
+    [EMClient.sharedClient loginWithUsername:userId
+                                       token:token
+                                  completion:^(NSString * _Nonnull aUsername, EMError * _Nullable aError) {
+        [weakSelf wrapperCallback:callback error:aError object:nil];
+    }];
     return nil;
 }
 
 - (NSString *)logout:(NSDictionary *)params callback:(EMWrapperCallback *)callback {
-    
-    Boolean unbind = [params[@"unbindDeviceToken"] boolValue];
+    BOOL unbind = [params[@"unbindDeviceToken"] boolValue];
     __weak EMBaseManager *weakSelf = self;
     [EMClient.sharedClient logout:unbind completion:^(EMError * _Nullable aError) {
         [weakSelf wrapperCallback:callback error:aError object:nil];
     }];
-    
     return nil;
 }
-
-/*
-- (NSString *)changeAppKey:(NSDictionary *)params callback:(EMWrapperCallback *)callback {
-    NSString *appkey = params[@"appKey"];
-    [EMClient.sharedClient changeAppkey:appkey];
-    [self wrapperCallback:callback error:nil object:nil];
-    return nil;
-}*/
 
 - (NSString *)getCurrentUser:(NSDictionary *)params callback:(EMWrapperCallback *)callback {
     return [[EMHelper getReturnJsonObject:EMClient.sharedClient.currentUsername] toJsonString];
-}
-
-- (NSString *)loginWithAgoraToken:(NSDictionary *)params callback:(EMWrapperCallback *)callback {
-    NSString *username = params[@"userId"];
-    NSString *token = params[@"token"];
-    __weak EMBaseManager *weakSelf = self;
-    [EMClient.sharedClient loginWithUsername:username
-                                       token:token
-                                  completion:^(NSString * _Nonnull aUsername, EMError * _Nullable aError)
-     {
-        [weakSelf wrapperCallback:callback error:aError object:aUsername];
-    }];
-    return nil;
 }
 
 - (NSString *)getToken:(NSDictionary *)params callback:(EMWrapperCallback *)callback {
     return [[EMHelper getReturnJsonObject:EMClient.sharedClient.accessUserToken] toJsonString];
 }
 
-- (NSString *)isLoggedInBefore:(NSDictionary *)params callback:(EMWrapperCallback *)callback {
-    return [[EMHelper getReturnJsonObject:@(EMClient.sharedClient.isLoggedIn)] toJsonString];
+- (NSString *)isConnected:(NSDictionary *)params callback:(EMWrapperCallback *)callback {
+    BOOL connected = (EMClient.sharedClient.connectionState == EMConnectionConnected);
+    return [[EMHelper getReturnJsonObject:@(connected)] toJsonString];
 }
 
-- (NSString *)isConnected:(NSDictionary *)params callback:(EMWrapperCallback *)callback {
-    return [[EMHelper getReturnJsonObject:@(EMClient.sharedClient.isConnected)] toJsonString];
+- (NSString *)connectionState:(NSDictionary *)params callback:(EMWrapperCallback *)callback {
+    // C# ConnectionState: Disconnected = 0, Connecting = 1, Connected = 2
+    // iOS EMConnectionState: EMConnectionConnected = 0, EMConnectionDisconnected = 1, EMConnectionConnecting = 2
+    int state = 0;
+    switch (EMClient.sharedClient.connectionState) {
+        case EMConnectionConnected:
+            state = 2;
+            break;
+        case EMConnectionConnecting:
+            state = 1;
+            break;
+        case EMConnectionDisconnected:
+        default:
+            state = 0;
+            break;
+    }
+    return [[EMHelper getReturnJsonObject:@(state)] toJsonString];
+}
+
+- (NSString *)getCorrectedTimestampMs:(NSDictionary *)params callback:(EMWrapperCallback *)callback {
+    // TODO(iOS 5.3.0): replace with EMClient NTP corrected timestamp API once exposed in iOS SDK.
+    long long nowMs = (long long)([[NSDate date] timeIntervalSince1970] * 1000.0);
+    return [[EMHelper getReturnJsonObject:@(nowMs)] toJsonString];
 }
 
 - (NSString *)uploadLog:(NSDictionary *)params callback:(EMWrapperCallback *)callback {
@@ -241,59 +200,12 @@
     return nil;
 }
 
-- (NSString *)kickDevice:(NSDictionary *)params callback:(EMWrapperCallback *)callback {
-    NSString *userId = params[@"userId"];
-    NSString *password = params[@"password"];
-    NSString *resource = params[@"resource"];
-    __weak EMBaseManager *weakSelf = self;
-    [EMClient.sharedClient kickDeviceWithUsername:userId
-                                         password:password
-                                         resource:resource
-                                       completion:^(EMError * _Nullable aError) {
-        [weakSelf wrapperCallback:callback error:aError object:nil];
-    }];
-    return nil;
-}
-
-- (NSString *)kickAllDevices:(NSDictionary *)params callback:(EMWrapperCallback *)callback {
-    NSString *userId = params[@"userId"];
-    NSString *password = params[@"password"];
-    __weak EMBaseManager *weakSelf = self;
-    [EMClient.sharedClient kickAllDevicesWithUsername:userId
-                                             password:password
-                                           completion:^(EMError * _Nullable aError) {
-        [weakSelf wrapperCallback:callback error:aError object:nil];
-    }];
-    
-    return nil;
-}
-
 - (NSString *)renewToken:(NSDictionary *)params callback:(EMWrapperCallback *)callback {
-    NSString *token = params[@"token"];
+    NSString *token = params[@"token"] ?: @"";
     __weak EMBaseManager *weakSelf = self;
-    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-        EMError *error = [EMClient.sharedClient renewToken:token];
-        [weakSelf wrapperCallback:callback error:error object:nil];
-    });
-    
-    return nil;
-}
-
-- (NSString *)getLoggedInDevicesFromServer:(NSDictionary *)params callback:(EMWrapperCallback *)callback {
-    NSString *userId = params[@"userId"];
-    NSString *password = params[@"password"];
-    __weak EMBaseManager *weakSelf = self;
-    [EMClient.sharedClient getLoggedInDevicesFromServerWithUsername:userId
-                                                           password:password
-                                                         completion:^(NSArray<EMDeviceConfig *> * _Nullable aList, EMError * _Nullable aError) {
-        NSMutableArray *list = [NSMutableArray array];
-        for (EMDeviceConfig *deviceInfo in aList) {
-            [list addObject:[deviceInfo toJson]];
-        }
-        
-        [weakSelf wrapperCallback:callback error:aError object:list];
+    [EMClient.sharedClient renewToken:token completion:^(EMError * _Nullable aError) {
+        [weakSelf wrapperCallback:callback error:aError object:nil];
     }];
-    
     return nil;
 }
 
@@ -303,9 +215,9 @@
     NSString *resource = params[@"resource"];
     __weak EMBaseManager *weakSelf = self;
     [EMClient.sharedClient kickDeviceWithUserId:userId
-                                         token:token
-                                         resource:resource
-                                       completion:^(EMError * _Nullable aError) {
+                                          token:token
+                                       resource:resource
+                                     completion:^(EMError * _Nullable aError) {
         [weakSelf wrapperCallback:callback error:aError object:nil];
     }];
     return nil;
@@ -316,11 +228,11 @@
     NSString *token = params[@"token"];
     __weak EMBaseManager *weakSelf = self;
     [EMClient.sharedClient kickAllDevicesWithUserId:userId
-                                             token:token
-                                           completion:^(EMError * _Nullable aError) {
+                                              token:token
+                                         completion:^(EMError * _Nullable aError) {
         [weakSelf wrapperCallback:callback error:aError object:nil];
     }];
-    
+
     return nil;
 }
 
@@ -335,10 +247,10 @@
         for (EMDeviceConfig *deviceInfo in aList) {
             [list addObject:[deviceInfo toJson]];
         }
-        
+
         [weakSelf wrapperCallback:callback error:aError object:list];
     }];
-    
+
     return nil;
 }
 
@@ -361,20 +273,10 @@
     [EMClient.sharedClient addMultiDevicesDelegate:self delegateQueue:nil];
 }
 
-- (void)autoLoginDidCompleteWithError:(EMError *)aError {
-    if(aError.code == EMErrorAppActiveNumbersReachLimitation) {
-        [self onAppActiveNumberReachLimitation];
-    }else if (aError.code == EMErrorUserAuthenticationFailed) {
-        [EMWrapperHelper.shared.listener onReceive:connectionListener method:onAuthFailed info:nil];
-    }else if (aError.code == EMErrorUserNotFound) {
-        [self userAccountDidRemoveFromServer];
-    }
-}
-
 - (void)connectionStateDidChange:(EMConnectionState)aConnectionState {
     if (aConnectionState == EMConnectionConnected) {
         [EMWrapperHelper.shared.listener onReceive:connectionListener method:onConnected info:nil];
-    }else {
+    } else if (aConnectionState == EMConnectionDisconnected) {
         [EMWrapperHelper.shared.listener onReceive:connectionListener method:onDisconnected info:nil];
     }
 }
@@ -383,16 +285,10 @@
     [EMWrapperHelper.shared.listener onReceive:connectionListener method:onAppActiveNumberReachLimitation info:nil];
 }
 
-/*- (void)userAccountDidLoginFromOtherDevice:(NSString *)aDeviceName {
-    [EMWrapperHelper.shared.listener onReceive:connectionListener method:onLoggedOtherDevice
-                                          info:@{@"deviceName": aDeviceName}.toJsonString];
-}*/
-
 - (void)userAccountDidLoginFromOtherDeviceWithInfo:(EMLoginExtensionInfo *)info {
-
     NSMutableDictionary *jo = [NSMutableDictionary dictionary];
-    jo[@"deviceName"] = info.deviceName;
-    jo[@"ext"] = info.extensionInfo;
+    jo[@"deviceName"] = info.deviceName ?: @"";
+    jo[@"ext"] = info.extensionInfo ?: @"";
 
     [EMWrapperHelper.shared.listener onReceive:connectionListener method:onLoggedOtherDevice info:[jo toJsonString]];
 }
@@ -406,14 +302,16 @@
 }
 
 - (void)userAccountDidForcedToLogout:(EMError *)aError {
-    if (aError.code == 216) {
+    if (aError.code == EMErrorUserKickedByChangePassword) {
         [EMWrapperHelper.shared.listener onReceive:connectionListener method:onChangedImPwd info:nil];
-    }else if(aError.code == 214) {
+    } else if (aError.code == EMErrorUserLoginTooManyDevices) {
         [EMWrapperHelper.shared.listener onReceive:connectionListener method:onLoginTooManyDevice info:nil];
-    }else if(aError.code == 217) {
+    } else if (aError.code == EMErrorUserKickedByOtherDevice) {
         [EMWrapperHelper.shared.listener onReceive:connectionListener method:onKickedByOtherDevice info:nil];
-    }else if(aError.code == 202) {
+    } else if (aError.code == EMErrorUserAuthenticationFailed) {
         [EMWrapperHelper.shared.listener onReceive:connectionListener method:onAuthFailed info:nil];
+    } else if (aError.code == EMErrorAppActiveNumbersReachLimitation) {
+        [EMWrapperHelper.shared.listener onReceive:connectionListener method:onAppActiveNumberReachLimitation info:nil];
     }
 }
 
@@ -431,6 +329,29 @@
 
 - (void)onOfflineMessageSyncFinish {
     [EMWrapperHelper.shared.listener onReceive:connectionListener method:onOfflineMessageSyncFinish info:nil];
+}
+
+- (void)syncDataStartWithType:(EMDataSyncType)type {
+    NSDictionary *dict = @{@"type": @((NSInteger)type)};
+    [EMWrapperHelper.shared.listener onReceive:connectionListener method:onSyncDataStart info:[dict toJsonString]];
+}
+
+- (void)syncDataFinished:(EMError * _Nullable)error type:(EMDataSyncType)type {
+    NSDictionary *dict = @{
+        @"type": @((NSInteger)type),
+        @"code": @(error ? error.code : 0),
+        @"desc": error.errorDescription ?: @""
+    };
+    [EMWrapperHelper.shared.listener onReceive:connectionListener method:onSyncDataFinished info:[dict toJsonString]];
+}
+
+- (void)onDatabaseOpened:(EMError * _Nullable)error username:(NSString * _Nonnull)username {
+    NSDictionary *dict = @{
+        @"username": username ?: @"",
+        @"code": @(error ? error.code : 0),
+        @"desc": error.errorDescription ?: @""
+    };
+    [EMWrapperHelper.shared.listener onReceive:connectionListener method:onDatabaseOpened info:[dict toJsonString]];
 }
 
 - (void)multiDevicesContactEventDidReceive:(EMMultiDevicesEvent)aEvent username:(NSString *)aUsername ext:(NSString *)aExt {
@@ -457,10 +378,6 @@
     [EMWrapperHelper.shared.listener onReceive:multiDeviceListener method:onThreadMultiDevicesEvent info:dict.toJsonString];
 }
 
-- (void)multiDevicesUndisturbEventNotifyFormOtherDeviceData:(NSString *)undisturbData {
-    
-}
-
 - (void)multiDevicesMessageBeRemoved:(NSString *)conversationId deviceId:(NSString *)deviceId {
     NSMutableDictionary *dict = [NSMutableDictionary dictionary];
     dict[@"operation"] = @(-1);
@@ -479,7 +396,6 @@
         @"type": @([EMConversation typeToInt:conversationType])
     };
     [EMWrapperHelper.shared.listener onReceive:multiDeviceListener method:onConversationMultiDevicesEvent info:info.toJsonString];
-    
 }
 
 @end

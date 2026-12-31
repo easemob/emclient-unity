@@ -1,172 +1,116 @@
 package com.hyphenate.wrapper.helper;
 
-import com.hyphenate.chat.EMCmdMessageBody;
-import com.hyphenate.chat.EMCombineMessageBody;
-import com.hyphenate.chat.EMCustomMessageBody;
-import com.hyphenate.chat.EMImageMessageBody;
-import com.hyphenate.chat.EMLocationMessageBody;
 import com.hyphenate.chat.EMMessage;
-import com.hyphenate.chat.EMNormalFileMessageBody;
-import com.hyphenate.chat.EMTextMessageBody;
-import com.hyphenate.chat.EMVideoMessageBody;
-import com.hyphenate.chat.EMVoiceMessageBody;
+import com.hyphenate.chat.EMMessageBody;
+import com.hyphenate.chat.EMSenderInfo;
+import com.hyphenate.chat.EMStreamChunk;
 import com.hyphenate.wrapper.util.EMHelper;
 
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-import java.util.Iterator;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 
 public class EMMessageHelper {
     public static EMMessage fromJson(JSONObject json) throws JSONException {
-        EMMessage message = null;
-        JSONObject bodyJson = json.getJSONObject("body");
-        int type = bodyJson.getInt("type");
-        if (json.getInt("direction") == 0) {
-            switch (type) {
-                case 0: {
-                    message = EMMessage.createSendMessage(EMMessage.Type.TXT);
-                    message.addBody(EMMessageBodyHelper.textBodyFromJson(bodyJson.getJSONObject("body")));
+        List<EMMessageBody> parsedBodies = new ArrayList<>();
+        int firstType = 0;
+
+        if (json.has("bodies") && !json.isNull("bodies")) {
+            JSONArray bodiesArr = json.optJSONArray("bodies");
+            if (bodiesArr != null && bodiesArr.length() > 0) {
+                for (int i = 0; i < bodiesArr.length(); i++) {
+                    JSONObject bObj = bodiesArr.optJSONObject(i);
+                    if (bObj != null) {
+                        if (parsedBodies.isEmpty()) {
+                            firstType = bObj.optInt("type", 0);
+                        }
+                        EMMessageBody b = EMMessageBodyHelper.bodyFromJson(bObj);
+                        if (b != null) {
+                            parsedBodies.add(b);
+                        }
+                    }
                 }
-                break;
-                case 1: {
-                    message = EMMessage.createSendMessage(EMMessage.Type.IMAGE);
-                    message.addBody(EMMessageBodyHelper.imageBodyFromJson(bodyJson.getJSONObject("body")));
-                }
-                break;
-                case 3: {
-                    message = EMMessage.createSendMessage(EMMessage.Type.LOCATION);
-                    message.addBody(EMMessageBodyHelper.localBodyFromJson(bodyJson.getJSONObject("body")));
-                }
-                break;
-                case 2: {
-                    message = EMMessage.createSendMessage(EMMessage.Type.VIDEO);
-                    message.addBody(EMMessageBodyHelper.videoBodyFromJson(bodyJson.getJSONObject("body")));
-                }
-                break;
-                case 4: {
-                    message = EMMessage.createSendMessage(EMMessage.Type.VOICE);
-                    message.addBody(EMMessageBodyHelper.voiceBodyFromJson(bodyJson.getJSONObject("body")));
-                }
-                break;
-                case 5: {
-                    message = EMMessage.createSendMessage(EMMessage.Type.FILE);
-                    message.addBody(EMMessageBodyHelper.fileBodyFromJson(bodyJson.getJSONObject("body")));
-                }
-                break;
-                case 6: {
-                    message = EMMessage.createSendMessage(EMMessage.Type.CMD);
-                    message.addBody(EMMessageBodyHelper.cmdBodyFromJson(bodyJson.getJSONObject("body")));
-                }
-                break;
-                case 7: {
-                    message = EMMessage.createSendMessage(EMMessage.Type.CUSTOM);
-                    message.addBody(EMMessageBodyHelper.customBodyFromJson(bodyJson.getJSONObject("body")));
-                }
-                break;
-                case 8: {
-                    message = EMMessage.createSendMessage(EMMessage.Type.COMBINE);
-                    message.addBody(EMMessageBodyHelper.combineBodyFromJson(bodyJson.getJSONObject("body")));
-                }
-                break;
-                default:
-                    break;
             }
-            if (message != null) {
-                message.setDirection(EMMessage.Direct.SEND);
+        }
+
+        if (parsedBodies.isEmpty() && json.has("body") && !json.isNull("body")) {
+            JSONObject bodyJson = json.getJSONObject("body");
+            firstType = bodyJson.optInt("type", 0);
+            EMMessageBody b = EMMessageBodyHelper.bodyFromJson(bodyJson);
+            if (b != null) {
+                parsedBodies.add(b);
             }
+        }
+
+        EMMessage.Type msgType = messageTypeFromInt(firstType);
+        EMMessage message;
+        if (json.optInt("direction", 0) == 0) {
+            message = EMMessage.createSendMessage(msgType);
+            message.setDirection(EMMessage.Direct.SEND);
         } else {
-            switch (type) {
-                case 0: {
-                    message = EMMessage.createReceiveMessage(EMMessage.Type.TXT);
-                    message.addBody(EMMessageBodyHelper.textBodyFromJson(bodyJson));
-                }
-                break;
-                case 1: {
-                    message = EMMessage.createReceiveMessage(EMMessage.Type.IMAGE);
-                    message.addBody(EMMessageBodyHelper.imageBodyFromJson(bodyJson));
-                }
-                break;
-                case 3: {
-                    message = EMMessage.createReceiveMessage(EMMessage.Type.LOCATION);
-                    message.addBody(EMMessageBodyHelper.localBodyFromJson(bodyJson));
-                }
-                break;
-                case 2: {
-                    message = EMMessage.createReceiveMessage(EMMessage.Type.VIDEO);
-                    message.addBody(EMMessageBodyHelper.videoBodyFromJson(bodyJson));
-                }
-                break;
-                case 4: {
-                    message = EMMessage.createReceiveMessage(EMMessage.Type.VOICE);
-                    message.addBody(EMMessageBodyHelper.voiceBodyFromJson(bodyJson));
-                }
-                break;
-                case 5: {
-                    message = EMMessage.createReceiveMessage(EMMessage.Type.FILE);
-                    message.addBody(EMMessageBodyHelper.fileBodyFromJson(bodyJson));
-                }
-                break;
-                case 6: {
-                    message = EMMessage.createReceiveMessage(EMMessage.Type.CMD);
-                    message.addBody(EMMessageBodyHelper.cmdBodyFromJson(bodyJson));
-                }
-                break;
-                case 7: {
-                    message = EMMessage.createReceiveMessage(EMMessage.Type.CUSTOM);
-                    message.addBody(EMMessageBodyHelper.customBodyFromJson(bodyJson));
-                }
-                break;
-                case 8: {
-                    message = EMMessage.createReceiveMessage(EMMessage.Type.COMBINE);
-                    message.addBody(EMMessageBodyHelper.combineBodyFromJson(bodyJson));
-                }
-                break;
-            }
-            if (message != null) {
-                message.setDirection(EMMessage.Direct.RECEIVE);
-            }
+            message = EMMessage.createReceiveMessage(msgType);
+            message.setDirection(EMMessage.Direct.RECEIVE);
+        }
+
+        for (EMMessageBody b : parsedBodies) {
+            message.addBody(b);
         }
 
         if (json.has("to")) {
             message.setTo(json.getString("to"));
         }
 
-        if (json.has("isRead")) {
-            message.setUnread(!json.getBoolean("isRead"));
-        }
-
         if (json.has("from")) {
             message.setFrom(json.getString("from"));
         }
 
-        message.setAcked(json.getBoolean("hasReadAck"));
-        if (statusFromInt(json.getInt("status")) == EMMessage.Status.SUCCESS) {
-            message.setUnread(!json.getBoolean("isRead"));
-        }
-        message.setDeliverAcked(json.getBoolean("hasDeliverAck"));
-        message.setIsNeedGroupAck(json.getBoolean("isNeedGroupAck"));
-        if (json.has("groupAckCount")) {
-            message.setGroupAckCount(json.getInt("groupAckCount"));
+        if (json.has("hasDeliverAck")) {
+            message.setDeliverAcked(json.getBoolean("hasDeliverAck"));
         }
 
-        if (json.has("receiverList")){
+        if (json.has("isNeedReadReceipt")) {
+            message.setIsNeedReadReceipt(json.getBoolean("isNeedReadReceipt"));
+        }
+
+        if (json.has("conversationUpdateEnabled")) {
+            message.setConversationUpdateEnabled(json.getBoolean("conversationUpdateEnabled"));
+        }
+
+        if (json.has("unreadEnabled")) {
+            message.setUnreadEnabled(json.getBoolean("unreadEnabled"));
+        }
+
+        if (json.has("historyStorageEnabled")) {
+            message.setHistoryStorageEnabled(json.getBoolean("historyStorageEnabled"));
+        }
+
+        if (json.has("receiverList") && !json.isNull("receiverList")) {
             message.setReceiverList(EMHelper.stringListFromJsonArray(json.getJSONArray("receiverList")));
         }
 
-        message.setIsChatThreadMessage(json.getBoolean("isThread"));
+        if (json.has("isThread")) {
+            message.setIsChatThreadMessage(json.getBoolean("isThread"));
+        }
 
-        message.setLocalTime(json.getLong("localTime"));
-        if (json.has("serverTime")){
+        if (json.has("localTime")) {
+            message.setLocalTime(json.getLong("localTime"));
+        }
+        if (json.has("serverTime")) {
             message.setMsgTime(json.getLong("serverTime"));
         }
-        message.setStatus(statusFromInt(json.getInt("status")));
-        message.setChatType(chatTypeFromInt(json.getInt("chatType")));
-        if (json.has("msgId")){
+        if (json.has("status")) {
+            message.setStatus(statusFromInt(json.getInt("status")));
+        }
+        if (json.has("chatType")) {
+            message.setChatType(chatTypeFromInt(json.getInt("chatType")));
+        }
+        if (json.has("msgId")) {
             message.setMsgId(json.getString("msgId"));
         }
 
@@ -174,9 +118,9 @@ public class EMMessageHelper {
             int intPriority = json.getInt("priority");
             if (intPriority == 0) {
                 message.setPriority(EMMessage.EMChatRoomMessagePriority.PriorityHigh);
-            }else if (intPriority == 1) {
+            } else if (intPriority == 1) {
                 message.setPriority(EMMessage.EMChatRoomMessagePriority.PriorityNormal);
-            }else if (intPriority == 2) {
+            } else if (intPriority == 2) {
                 message.setPriority(EMMessage.EMChatRoomMessagePriority.PriorityLow);
             }
         }
@@ -185,13 +129,28 @@ public class EMMessageHelper {
             message.deliverOnlineOnly(json.getBoolean("deliverOnlineOnly"));
         }
 
-        if(json.has("attr")){
+        if (json.has("attr") && !json.isNull("attr")) {
             Map<String, Object> ext = extFromJson(json.getJSONObject("attr"));
             for (Map.Entry<String, Object> entry : ext.entrySet()) {
                 setMessageAttribute(message, entry.getKey(), entry.getValue());
             }
         }
         return message;
+    }
+
+    private static EMMessage.Type messageTypeFromInt(int type) {
+        switch (type) {
+            case 0: return EMMessage.Type.TXT;
+            case 1: return EMMessage.Type.IMAGE;
+            case 2: return EMMessage.Type.VIDEO;
+            case 3: return EMMessage.Type.LOCATION;
+            case 4: return EMMessage.Type.VOICE;
+            case 5: return EMMessage.Type.FILE;
+            case 6: return EMMessage.Type.CMD;
+            case 7: return EMMessage.Type.CUSTOM;
+            case 8: return EMMessage.Type.COMBINE;
+            default: return EMMessage.Type.TXT;
+        }
     }
 
     private static void setMessageAttribute(EMMessage message, String key, Object value) {
@@ -218,9 +177,9 @@ public class EMMessageHelper {
         Map<String, Object> ext = new HashMap<>();
         if (data == null) return ext;
 
-        Iterator iterator = data.keys();
+        Iterator<String> iterator = data.keys();
         while (iterator.hasNext()) {
-            String key = iterator.next().toString();
+            String key = iterator.next();
             JSONObject result = data.getJSONObject(key);
             String valueType = result.getString("type");
             String value = result.getString("value");
@@ -249,100 +208,86 @@ public class EMMessageHelper {
         return ext;
     }
 
-    public static JSONObject toJson(EMMessage message) throws JSONException{
+    public static JSONObject extToJson(Map<String, Object> ext) throws JSONException {
+        JSONObject jo = new JSONObject();
+        if (ext == null) return jo;
+        for (Map.Entry<String, Object> enter : ext.entrySet()) {
+            String key = enter.getKey();
+            Object value = enter.getValue();
+            JSONObject js = new JSONObject();
+            if (value instanceof String) {
+                js.put("type", "str");
+                js.put("value", value);
+            } else if (value instanceof Integer) {
+                js.put("type", "i");
+                js.put("value", value);
+            } else if (value instanceof Float) {
+                js.put("type", "f");
+                js.put("value", value);
+            } else if (value instanceof Double) {
+                js.put("type", "d");
+                js.put("value", value);
+            } else if (value instanceof Long) {
+                js.put("type", "l");
+                js.put("value", value);
+            } else if (value instanceof Boolean) {
+                js.put("type", "b");
+                Boolean b = (Boolean) value;
+                js.put("value", b ? "True" : "False");
+            } else if (value instanceof JSONArray || value instanceof JSONObject) {
+                js.put("type", "jstr");
+                js.put("value", value.toString());
+            } else {
+                continue;
+            }
+            jo.put(key, js);
+        }
+        return jo;
+    }
+
+    public static JSONObject toJson(EMMessage message) throws JSONException {
         if (message == null) return null;
         JSONObject data = new JSONObject();
-        JSONObject bodyData = new JSONObject();
-        switch (message.getType()) {
-            case TXT: {
-                bodyData.put("body", EMMessageBodyHelper.textBodyToJson((EMTextMessageBody) message.getBody()));
-                bodyData.put("type", 0);
-            }
-            break;
-            case IMAGE: {
-                bodyData.put("body", EMMessageBodyHelper.imageBodyToJson((EMImageMessageBody) message.getBody()));
-                bodyData.put("type", 1);
-            }
-            break;
-            case LOCATION: {
-                bodyData.put("body", EMMessageBodyHelper.localBodyToJson((EMLocationMessageBody) message.getBody()));
-                bodyData.put("type", 3);
-            }
-            break;
-            case CMD: {
-                bodyData.put("body", EMMessageBodyHelper.cmdBodyToJson((EMCmdMessageBody) message.getBody()));
-                bodyData.put("type", 6);
-            }
-            break;
-            case CUSTOM: {
-                bodyData.put("body", EMMessageBodyHelper.customBodyToJson((EMCustomMessageBody) message.getBody()));
-                bodyData.put("type", 7);
-            }
-            break;
-            case FILE: {
-                bodyData.put("body", EMMessageBodyHelper.fileBodyToJson((EMNormalFileMessageBody) message.getBody()));
-                bodyData.put("type", 5);
-            }
-            break;
-            case VIDEO: {
-                bodyData.put("body", EMMessageBodyHelper.videoBodyToJson((EMVideoMessageBody) message.getBody()));
-                bodyData.put("type", 2);
-            }
-            break;
-            case VOICE: {
-                bodyData.put("body", EMMessageBodyHelper.voiceBodyToJson((EMVoiceMessageBody) message.getBody()));
-                bodyData.put("type", 4);
-            }
-            break;
-            case COMBINE: {
-                bodyData.put("body", EMMessageBodyHelper.combineBodyToJson((EMCombineMessageBody) message.getBody()));
-                bodyData.put("type", 8);
-            }
-            break;
-        }
-        data.put("body", bodyData);
-        if (message.ext().size() > 0 && null != message.ext()) {
-            Map<String, Object> ext = message.ext();
-            JSONObject jo = new JSONObject();
-            for (Map.Entry<String, Object> enter: ext.entrySet()) {
-                String key = enter.getKey();
-                Object value = enter.getValue();
-                JSONObject js = new JSONObject();
-                if (value instanceof String) {
-                    js.put("type", "str");
-                    js.put("value", value);
-                }else if (value instanceof Integer) {
-                    js.put("type", "i");
-                    js.put("value", value);
-                }else if (value instanceof Float) {
-                    js.put("type", "f");
-                    js.put("value", value);
-                }else if (value instanceof Double) {
-                    js.put("type", "d");
-                    js.put("value", value);
-                }else if (value instanceof Long) {
-                    js.put("type", "l");
-                    js.put("value", value);
-                }else if (value instanceof Boolean) {
-                    js.put("type", "b");
-                    Boolean b = (Boolean)value;
-                    if (b) {
-                        js.put("value", "True");
-                    }else {
-                        js.put("value", "False");
+
+        List<EMMessageBody> bodies = message.getBodies();
+        JSONArray bodiesArray = new JSONArray();
+        JSONObject firstBodyData = null;
+
+        if (bodies != null && !bodies.isEmpty()) {
+            for (EMMessageBody b : bodies) {
+                JSONObject wrapped = EMMessageBodyHelper.bodyToWrapperJson(b);
+                if (wrapped != null) {
+                    if (firstBodyData == null) {
+                        firstBodyData = wrapped;
                     }
-                }else if (value instanceof JSONArray || value instanceof JSONObject) {
-                    js.put("type", "jstr");
-                    js.put("value", value);
+                    bodiesArray.put(wrapped);
                 }
-                jo.put(key, js);
             }
-            data.put("attr", jo);
+        } else if (message.getBody() != null) {
+            firstBodyData = EMMessageBodyHelper.bodyToWrapperJson(message.getBody());
+            if (firstBodyData != null) {
+                bodiesArray.put(firstBodyData);
+            }
         }
+
+        if (firstBodyData != null) {
+            data.put("body", firstBodyData);
+        }
+        if (bodiesArray.length() > 0) {
+            data.put("bodies", bodiesArray);
+        }
+
+        Map<String, Object> ext = message.ext();
+        if (ext != null && ext.size() > 0) {
+            data.put("attr", extToJson(ext));
+        }
+
         data.put("from", message.getFrom());
         data.put("to", message.getTo());
-        data.put("hasReadAck", message.isAcked());
         data.put("hasDeliverAck", message.isDelivered());
+        data.put("isNeedReadReceipt", message.isNeedReadReceipt());
+        data.put("isPeerRead", message.isPeerRead());
+        data.put("readReceiptCount", message.readReceiptCount());
         data.put("localTime", message.localTime());
         data.put("serverTime", message.getMsgTime());
         data.put("status", statusToInt(message.status()));
@@ -350,15 +295,26 @@ public class EMMessageHelper {
         data.put("direction", message.direct() == EMMessage.Direct.SEND ? 0 : 1);
         data.put("convId", message.conversationId());
         data.put("msgId", message.getMsgId());
-        data.put("isRead", !message.isUnread());
-        data.put("isNeedGroupAck", message.isNeedGroupAck());
+        data.put("isRead", message.isRead());
         data.put("messageOnlineState", message.isOnlineState());
-        // 通过EMMessageWrapper获取
-        // data.put("groupAckCount", message.groupAckCount());
         data.put("isThread", message.isChatThreadMessage());
         data.put("deliverOnlineOnly", message.isDeliverOnlineOnly());
         data.put("broadcast", message.isBroadcast());
         data.put("isContentReplaced", message.isContentReplaced());
+        data.put("conversationUpdateEnabled", message.isConversationUpdateEnabled());
+        data.put("unreadEnabled", message.isUnreadEnabled());
+        data.put("historyStorageEnabled", message.isHistoryStorageEnabled());
+
+        EMSenderInfo senderInfo = message.getSenderInfo();
+        if (senderInfo != null) {
+            data.put("senderInfo", EMSenderInfoHelper.toJson(senderInfo));
+        }
+
+        EMStreamChunk streamChunk = message.getStreamChunk();
+        if (streamChunk != null) {
+            data.put("streamChunk", EMStreamChunkHelper.toJson(streamChunk));
+        }
+
         return data;
     }
 
@@ -375,6 +331,7 @@ public class EMMessageHelper {
     }
 
     public static int chatTypeToInt(EMMessage.ChatType type) {
+        if (type == null) return 0;
         switch (type) {
             case Chat:
                 return 0;
@@ -401,6 +358,7 @@ public class EMMessageHelper {
     }
 
     public static int statusToInt(EMMessage.Status status) {
+        if (status == null) return 0;
         switch (status) {
             case CREATE:
                 return 0;

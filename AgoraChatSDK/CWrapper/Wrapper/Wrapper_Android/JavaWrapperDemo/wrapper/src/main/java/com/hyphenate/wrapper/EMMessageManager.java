@@ -17,19 +17,18 @@ import org.json.JSONObject;
 
 import java.util.List;
 
-
 public class EMMessageManager extends EMBaseWrapper {
     public String onMethodCall(String method, JSONObject jsonObject, EMWrapperCallback callback) throws JSONException {
         String ret = null;
         if (EMSDKMethod.getReactionList.equals(method)) {
             ret = reactionList(jsonObject, callback);
-        }else if (EMSDKMethod.groupAckCount.equals(method)){
-            ret = getAckCount(jsonObject, callback);
-        }else if (EMSDKMethod.getChatThread.equals(method)) {
+        } else if (EMSDKMethod.getHasDeliverAck.equals(method)) {
+            ret = getHasDeliverAck(jsonObject, callback);
+        } else if (EMSDKMethod.getChatThread.equals(method)) {
             ret = getChatThread(jsonObject, callback);
-        }else if (EMSDKMethod.pinnedInfo.equals(method)) {
+        } else if (EMSDKMethod.pinnedInfo.equals(method)) {
             ret = getPinnedInfo(jsonObject, callback);
-        }else {
+        } else {
             ret = super.onMethodCall(method, jsonObject, callback);
         }
         return ret;
@@ -41,24 +40,25 @@ public class EMMessageManager extends EMBaseWrapper {
         JSONArray jsonArray = new JSONArray();
         if (msg != null) {
             List<EMMessageReaction> reactions = msg.getMessageReaction();
-            for (int i = 0; i < reactions.size(); i++) {
-                jsonArray.put(EMMessageReactionHelper.toJson(reactions.get(i)));
+            if (reactions != null) {
+                for (int i = 0; i < reactions.size(); i++) {
+                    jsonArray.put(EMMessageReactionHelper.toJson(reactions.get(i)));
+                }
             }
         }
         return EMHelper.getReturnJsonObject(jsonArray).toString();
     }
 
-
-    private String getAckCount(JSONObject params, EMWrapperCallback callback) throws JSONException {
+    private String getHasDeliverAck(JSONObject params, EMWrapperCallback callback) throws JSONException {
         String msgId = params.getString("msgId");
         EMMessage msg = getMessageWithId(msgId);
-        return EMHelper.getReturnJsonObject(msg != null ? msg.groupAckCount() : 0).toString();
+        return EMHelper.getReturnJsonObject(msg != null && msg.isDelivered()).toString();
     }
 
     private String getChatThread(JSONObject params, EMWrapperCallback callback) throws JSONException {
         String msgId = params.getString("msgId");
         EMMessage msg = getMessageWithId(msgId);
-        return EMHelper.getReturnJsonObject(EMChatThreadHelper.toJson(msg.getChatThread())).toString();
+        return EMHelper.getReturnJsonObject(msg != null ? EMChatThreadHelper.toJson(msg.getChatThread()) : null).toString();
     }
 
     private EMMessage getMessageWithId(String msgId) {

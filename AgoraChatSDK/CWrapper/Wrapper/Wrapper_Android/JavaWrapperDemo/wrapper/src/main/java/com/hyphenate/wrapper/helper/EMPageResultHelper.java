@@ -4,6 +4,7 @@ import com.hyphenate.chat.EMChatRoom;
 import com.hyphenate.chat.EMGroup;
 import com.hyphenate.chat.EMMessage;
 import com.hyphenate.chat.EMPageResult;
+import com.hyphenate.chat.EMSearchServerMessageResult;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -17,7 +18,7 @@ public class EMPageResultHelper {
         JSONObject data = new JSONObject();
         data.put("count", result.getPageCount());
         JSONArray jsonArray = new JSONArray();
-        if (result.getData() != null){
+        if (result.getData() != null) {
             List list = (List) result.getData();
             for (Object obj : list) {
                 if (obj instanceof EMMessage) {
@@ -30,6 +31,10 @@ public class EMPageResultHelper {
 
                 if (obj instanceof EMChatRoom) {
                     jsonArray.put(EMChatRoomHelper.toJson((EMChatRoom) obj));
+                }
+
+                if (obj instanceof EMSearchServerMessageResult) {
+                    jsonArray.put(EMSearchServerMessageResultHelper.toJson((EMSearchServerMessageResult) obj));
                 }
             }
         }

@@ -4,6 +4,7 @@ import com.hyphenate.EMChatRoomChangeListener;
 import com.hyphenate.chat.EMChatRoom;
 import com.hyphenate.wrapper.EMWrapperHelper;
 import com.hyphenate.wrapper.helper.EMChatRoomHelper;
+import com.hyphenate.wrapper.util.EMHelper;
 import com.hyphenate.wrapper.util.EMSDKMethod;
 import com.hyphenate.wrapper.util.EMWrapperThreadUtil;
 
@@ -19,7 +20,7 @@ public class EMWrapperRoomListener implements EMChatRoomChangeListener {
         JSONObject data = new JSONObject();
         try {
             data.put("roomId", chatRoomId);
-            data.put("userIds", whitelist);
+            data.put("userIds", EMHelper.stringListToJsonArray(whitelist));
             post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.chatRoomListener, EMSDKMethod.onAddAllowListMembersFromRoom, data.toString()));
         } catch (JSONException e) {
             e.printStackTrace();
@@ -31,7 +32,7 @@ public class EMWrapperRoomListener implements EMChatRoomChangeListener {
         JSONObject data = new JSONObject();
         try {
             data.put("roomId", chatRoomId);
-            data.put("userIds", whitelist);
+            data.put("userIds", EMHelper.stringListToJsonArray(whitelist));
             post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.chatRoomListener, EMSDKMethod.onRemoveAllowListMembersFromRoom, data.toString()));
         } catch (JSONException e) {
             e.printStackTrace();
@@ -91,29 +92,15 @@ public class EMWrapperRoomListener implements EMChatRoomChangeListener {
     @Override
     public void onRemovedFromChatRoom(int reason, String roomId, String roomName, String participant) {
         JSONObject data = new JSONObject();
-
         try {
             data.put("roomId", roomId);
             data.put("name", roomName);
             data.put("userId", participant);
             if (reason == 0) {
                 post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.chatRoomListener, EMSDKMethod.onRemovedFromRoom, data.toString()));
-            }else if (reason == 2) {
+            } else if (reason == 2) {
                 post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.chatRoomListener, EMSDKMethod.onRemoveFromRoomByOffline, data.toString()));
             }
-        } catch (JSONException e) {
-            e.printStackTrace();
-        }
-    }
-
-    @Override
-    public void onMuteListAdded(String chatRoomId, List<String> mutes, long expireTime) {
-        JSONObject data = new JSONObject();
-        try {
-            data.put("roomId", chatRoomId);
-            data.put("userIds", mutes);
-            data.put("expireTime", String.valueOf(expireTime));
-            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.chatRoomListener, EMSDKMethod.onMuteListAddedFromRoom, data.toString()));
         } catch (JSONException e) {
             e.printStackTrace();
         }
@@ -124,13 +111,13 @@ public class EMWrapperRoomListener implements EMChatRoomChangeListener {
         JSONObject data = new JSONObject();
         try {
             data.put("roomId", chatRoomId);
-
             JSONObject muteInfoJson = new JSONObject();
-            for (Map.Entry<String, Long> entry : muteInfo.entrySet()) {
-                muteInfoJson.put(entry.getKey(), entry.getValue());
+            if (muteInfo != null) {
+                for (Map.Entry<String, Long> entry : muteInfo.entrySet()) {
+                    muteInfoJson.put(entry.getKey(), entry.getValue());
+                }
             }
             data.put("mutes", muteInfoJson);
-
             post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.chatRoomListener, EMSDKMethod.onMuteListAddedFromRoomWithMap, data.toString()));
         } catch (JSONException e) {
             e.printStackTrace();
@@ -142,7 +129,7 @@ public class EMWrapperRoomListener implements EMChatRoomChangeListener {
         JSONObject data = new JSONObject();
         try {
             data.put("roomId", chatRoomId);
-            data.put("userIds", mutes);
+            data.put("userIds", EMHelper.stringListToJsonArray(mutes));
             post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.chatRoomListener, EMSDKMethod.onMuteListRemovedFromRoom, data.toString()));
         } catch (JSONException e) {
             e.printStackTrace();
@@ -214,7 +201,7 @@ public class EMWrapperRoomListener implements EMChatRoomChangeListener {
         JSONObject data = new JSONObject();
         try {
             data.put("roomId", chatRoomId);
-            data.put("kv", attributeMap);
+            data.put("kv", EMHelper.stringMapToJsonObject(attributeMap));
             data.put("userId", from);
             post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.chatRoomListener, EMSDKMethod.onAttributesChangedFromRoom, data.toString()));
         } catch (JSONException e) {
@@ -227,7 +214,7 @@ public class EMWrapperRoomListener implements EMChatRoomChangeListener {
         JSONObject data = new JSONObject();
         try {
             data.put("roomId", chatRoomId);
-            data.put("list", keyList);
+            data.put("list", EMHelper.stringListToJsonArray(keyList));
             data.put("userId", from);
             post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.chatRoomListener, EMSDKMethod.onAttributesRemovedFromRoom, data.toString()));
         } catch (JSONException e) {

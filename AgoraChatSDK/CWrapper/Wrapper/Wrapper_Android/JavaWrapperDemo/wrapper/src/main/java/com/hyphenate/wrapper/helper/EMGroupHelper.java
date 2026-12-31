@@ -25,14 +25,27 @@ public class EMGroupHelper {
         data.put("isMuteAll", group.isAllMemberMuted());
         data.put("permissionType", intTypeFromGroupPermissionType(group.getGroupPermissionType()));
         data.put("maxUserCount", group.getMaxUserCount());
-        data.put("isMemberOnly", group.isMemberOnly());
-        data.put("isMemberAllowToInvite", group.isMemberAllowToInvite());
         data.put("ext", group.getExtension());
         data.put("avatar", group.getGroupAvatar());
+
+        boolean isPublic = group.isPublic();
+        boolean joinApprovalRequired = group.isJoinApprovalRequired();
+        boolean allowInvites = group.isMemberAllowToInvite();
+        int groupStyleBits = 0;
+        if (isPublic) groupStyleBits |= (1 << 31);
+        if (joinApprovalRequired) groupStyleBits |= (1 << 30);
+        if (allowInvites) groupStyleBits |= (1 << 29);
+
+        data.put("isPublic", isPublic);
+        data.put("joinApprovalRequired", joinApprovalRequired);
+        data.put("allowInvites", allowInvites);
+        data.put("groupStyleBits", groupStyleBits);
+        data.put("remindType", 0);
         return data;
     }
 
     public static int intTypeFromGroupPermissionType(EMGroup.EMGroupPermissionType type) {
+        if (type == null) return -1;
         int ret = -1;
         switch (type) {
             case none: {

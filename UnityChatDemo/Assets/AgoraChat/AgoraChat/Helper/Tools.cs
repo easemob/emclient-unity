@@ -44,6 +44,8 @@ namespace AgoraChat
             {
 #if _WIN32
                 ret = Marshal.PtrToStringUni(ptr);
+#elif NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_0_OR_GREATER || UNITY_2021_2_OR_NEWER
+                ret = Marshal.PtrToStringUTF8(ptr);
 #else
                 ret = Marshal.PtrToStringAnsi(ptr);
 #endif

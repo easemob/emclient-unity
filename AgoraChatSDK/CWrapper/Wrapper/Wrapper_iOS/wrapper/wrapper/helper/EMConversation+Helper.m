@@ -1,5 +1,5 @@
 //
-//  EMConversation+Flutter.m
+//  EMConversation+Helper.m
 //  im_flutter_sdk
 //
 //  Created by 杜洁鹏 on 2020/9/21.
@@ -17,6 +17,8 @@
     ret[@"isThread"] = @(self.isChatThread);
     ret[@"isPinned"] = @(self.isPinned);
     ret[@"pinnedTime"] = @(self.pinnedTime);
+    ret[@"conversationName"] = [self conversationName] ?: @"";
+    ret[@"conversationAvatar"] = [self conversationAvatar] ?: @"";
     return ret;
 }
 

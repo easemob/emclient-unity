@@ -1,26 +1,27 @@
 package com.hyphenate.wrapper;
 
-import com.hyphenate.EMConnectionListener;
 import com.hyphenate.EMError;
-import com.hyphenate.EMMultiDeviceListener;
 import com.hyphenate.chat.EMClient;
+import com.hyphenate.chat.EMConnectionState;
 import com.hyphenate.chat.EMDeviceInfo;
 import com.hyphenate.chat.EMOptions;
 import com.hyphenate.exceptions.HyphenateException;
+import com.hyphenate.wrapper.callback.EMCommonCallback;
+import com.hyphenate.wrapper.callback.EMCommonValueCallback;
+import com.hyphenate.wrapper.callback.EMWrapperCallback;
+import com.hyphenate.wrapper.helper.EMDeviceInfoHelper;
+import com.hyphenate.wrapper.helper.EMOptionsHelper;
 import com.hyphenate.wrapper.listeners.EMWrapperConnectionListener;
 import com.hyphenate.wrapper.listeners.EMWrapperMultiDeviceListener;
 import com.hyphenate.wrapper.util.DelegateTester;
 import com.hyphenate.wrapper.util.EMHelper;
 import com.hyphenate.wrapper.util.EMSDKMethod;
-import com.hyphenate.wrapper.callback.EMCommonCallback;
-import com.hyphenate.wrapper.callback.EMWrapperCallback;
-import com.hyphenate.wrapper.helper.EMDeviceInfoHelper;
-import com.hyphenate.wrapper.helper.EMOptionsHelper;
 
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.lang.reflect.Method;
 import java.util.List;
 
 public class EMClientWrapper extends EMBaseWrapper {
@@ -48,7 +49,6 @@ public class EMClientWrapper extends EMBaseWrapper {
         return clientWrapper;
     }
 
-
     public String onMethodCall(String method, JSONObject jsonObject, EMWrapperCallback callback) throws JSONException {
         String str = null;
         switch (method) {
@@ -58,11 +58,8 @@ public class EMClientWrapper extends EMBaseWrapper {
             case EMSDKMethod.init:
                 str = init(jsonObject, callback);
                 break;
-            case EMSDKMethod.createAccount:
-                str = createAccount(jsonObject, callback);
-                break;
-            case EMSDKMethod.login:
-                str = login(jsonObject, callback);
+            case EMSDKMethod.loginWithToken:
+                str = loginWithToken(jsonObject, callback);
                 break;
             case EMSDKMethod.logout:
                 str = logout(jsonObject, callback);
@@ -79,29 +76,20 @@ public class EMClientWrapper extends EMBaseWrapper {
             case EMSDKMethod.compressLogs:
                 str = compressLogs(callback);
                 break;
-            case EMSDKMethod.getLoggedInDevicesFromServer:
-                str = getLoggedInDevicesFromServer(jsonObject, callback);
-                break;
-            case EMSDKMethod.kickDevice:
-                str = kickDevice(jsonObject, callback);
-                break;
-            case EMSDKMethod.kickAllDevices:
-                str = kickAllDevices(jsonObject, callback);
-                break;
-            case EMSDKMethod.isLoggedInBefore:
-                str = isLoggedInBefore();
-                break;
             case EMSDKMethod.getCurrentUser:
                 str = getCurrentUser();
-                break;
-            case EMSDKMethod.loginWithAgoraToken:
-                str = loginWithAgoraToken(jsonObject, callback);
                 break;
             case EMSDKMethod.getToken:
                 str = getToken();
                 break;
             case EMSDKMethod.isConnected:
                 str = isConnected();
+                break;
+            case EMSDKMethod.connectionState:
+                str = connectionState();
+                break;
+            case EMSDKMethod.getCorrectedTimestampMs:
+                str = getCorrectedTimestampMs();
                 break;
             case EMSDKMethod.renewToken:
                 str = renewToken(jsonObject, callback);
@@ -116,6 +104,8 @@ public class EMClientWrapper extends EMBaseWrapper {
                 break;
             case EMSDKMethod.getLoggedInDevicesFromServerWithToken:
                 str = getLoggedInDevicesFromServerWithToken(jsonObject, callback);
+                break;
+            case "clearResource":
                 break;
             default:
                 super.onMethodCall(method, jsonObject, callback);
@@ -133,7 +123,7 @@ public class EMClientWrapper extends EMBaseWrapper {
         JSONObject jo = param.getJSONObject("options");
         EMOptions options = EMOptionsHelper.fromJson(jo, EMWrapperHelper.context);
         EMClient.getInstance().init(EMWrapperHelper.context, options);
-        EMClient.getInstance().setDebugMode(jo.getBoolean("debugMode"));
+        EMClient.getInstance().setDebugMode(jo.optBoolean("debugMode", false));
         bindingManagers();
         registerEaseListener();
         onSuccess(null, callback);
@@ -146,7 +136,7 @@ public class EMClientWrapper extends EMBaseWrapper {
             onErrorCode(EMError.INVALID_PARAM, "App key is invalid", callback);
             return null;
         }
-        asyncRunnable(()->{
+        asyncRunnable(() -> {
             try {
                 EMClient.getInstance().changeAppkey(appKey);
                 onSuccess(null, callback);
@@ -163,7 +153,7 @@ public class EMClientWrapper extends EMBaseWrapper {
             onErrorCode(EMError.INVALID_PARAM, "AppId is invalid", callback);
             return null;
         }
-        asyncRunnable(()->{
+        asyncRunnable(() -> {
             try {
                 EMClient.getInstance().changeAppId(appId);
                 onSuccess(null, callback);
@@ -183,74 +173,51 @@ public class EMClientWrapper extends EMBaseWrapper {
         return pos > 0 && pos < appKey.length() - 1;
     }
 
-    private String createAccount(JSONObject param, EMWrapperCallback callback) throws JSONException {
-        String username = param.getString("userId");
-        String password = param.getString("password");
-        asyncRunnable(()->{
-            try {
-                EMClient.getInstance().createAccount(username, password);
-                onSuccess(null, callback);
-            } catch (HyphenateException e) {
-                onError(e, callback);
-            }
-        });
+    private String loginWithToken(JSONObject param, EMWrapperCallback callback) throws JSONException {
+        String username = param.optString("userId", "");
+        String token = param.optString("token", "");
+        EMClient.getInstance().loginWithToken(username, token, new EMCommonCallback(callback));
         return null;
     }
-
-    private String login(JSONObject param, EMWrapperCallback callback) throws JSONException {
-        boolean isToken = param.getBoolean("isToken");
-        String username = param.getString("userId");
-        String pwdOrToken = param.getString("pwdOrToken");
-
-        if (isToken){
-            EMClient.getInstance().loginWithToken(username, pwdOrToken, new EMCommonCallback(callback));
-        } else {
-            EMClient.getInstance().login(username, pwdOrToken, new EMCommonCallback(callback));
-        }
-        return null;
-    }
-
 
     private String logout(JSONObject param, EMWrapperCallback callback) throws JSONException {
-        boolean unbindToken = param.getBoolean("unbindDeviceToken");
+        boolean unbindToken = param.optBoolean("unbindDeviceToken", false);
+        // Note: Android SDK 5.3.0 public logout only takes (unbindToken, callback); waitServerAck is internal on doLogout.
         EMClient.getInstance().logout(unbindToken, new EMCommonCallback(callback));
         return null;
     }
-
-    /*private String changeAppKey(JSONObject param, EMWrapperCallback callback) throws JSONException{
-        String appKey = param.getString("appKey");
-        asyncRunnable(()-> {
-            try {
-                EMClient.getInstance().changeAppkey(appKey);
-                onSuccess(null, callback);
-            } catch (HyphenateException e) {
-                onError(e, callback);
-            }
-        });
-        return null;
-    }*/
 
     private String getCurrentUser() throws JSONException {
         return EMHelper.getReturnJsonObject(EMClient.getInstance().getCurrentUser()).toString();
     }
 
-    private String loginWithAgoraToken(JSONObject param, EMWrapperCallback callback) throws JSONException {
-        String username = param.getString("userId");
-        String token = param.getString("token");
-        EMClient.getInstance().loginWithToken(username, token, new EMCommonCallback(callback));
-        return null;
-    }
-    private String getToken() throws JSONException
-    {
+    private String getToken() throws JSONException {
         return EMHelper.getReturnJsonObject(EMClient.getInstance().getAccessToken()).toString();
     }
 
-    private String isLoggedInBefore() throws JSONException {
-        return EMHelper.getReturnJsonObject(EMClient.getInstance().isLoggedInBefore()).toString();
+    private String isConnected() throws JSONException {
+        return EMHelper.getReturnJsonObject(EMClient.getInstance().isConnected()).toString();
     }
 
-    private String isConnected() throws JSONException{
-        return EMHelper.getReturnJsonObject(EMClient.getInstance().isConnected()).toString();
+    private String connectionState() throws JSONException {
+        EMConnectionState state = EMClient.getInstance().getConnectionState();
+        int value = state != null ? state.ordinal() : 0;
+        return EMHelper.getReturnJsonObject(value).toString();
+    }
+
+    private String getCorrectedTimestampMs() throws JSONException {
+        long ts = System.currentTimeMillis();
+        try {
+            Method method = EMClient.class.getDeclaredMethod("getCorrectedTimestampMs");
+            method.setAccessible(true);
+            Object ret = method.invoke(EMClient.getInstance());
+            if (ret instanceof Long) {
+                ts = (Long) ret;
+            }
+        } catch (Exception ignored) {
+            // Fallback to local wall-clock timestamp if package-private method is inaccessible.
+        }
+        return EMHelper.getReturnJsonObject(ts).toString();
     }
 
     private String uploadLog(EMWrapperCallback callback) {
@@ -259,41 +226,10 @@ public class EMClientWrapper extends EMBaseWrapper {
     }
 
     private String compressLogs(EMWrapperCallback callback) {
-        asyncRunnable(()->{
+        asyncRunnable(() -> {
             try {
                 String path = EMClient.getInstance().compressLogs();
                 onSuccess(path, callback);
-            } catch (HyphenateException e) {
-                onError(e, callback);
-            }
-        });
-        return null;
-    }
-
-    private String kickDevice(JSONObject param, EMWrapperCallback callback) throws JSONException {
-
-        String username = param.getString("userId");
-        String password = param.getString("password");
-        String resource = param.getString("resource");
-        asyncRunnable(()->{
-            try {
-                EMClient.getInstance().kickDevice(username, password, resource);
-                onSuccess(true, callback);
-            } catch (HyphenateException e) {
-                onError(e, callback);
-            }
-        });
-        return null;
-    }
-
-    private String kickAllDevices(JSONObject param, EMWrapperCallback callback) throws JSONException {
-        String username = param.getString("userId");
-        String password = param.getString("password");
-
-        asyncRunnable(()->{
-            try {
-                EMClient.getInstance().kickAllDevices(username, password);
-                onSuccess(true, callback);
             } catch (HyphenateException e) {
                 onError(e, callback);
             }
@@ -307,38 +243,14 @@ public class EMClientWrapper extends EMBaseWrapper {
         return null;
     }
 
-    private String getLoggedInDevicesFromServer(JSONObject param, EMWrapperCallback callback) throws JSONException {
-        String username = param.getString("userId");
-        String password = param.getString("password");
-        asyncRunnable(()->{
-            try {
-                List<EMDeviceInfo> devices = EMClient.getInstance().getLoggedInDevicesFromServer(username, password);
-                JSONArray jsonArray = new JSONArray();
-                try {
-                    for (EMDeviceInfo info: devices) {
-                        jsonArray.put(EMDeviceInfoHelper.toJson(info));
-                    }
-                }catch (JSONException e) {
-                    e.printStackTrace();
-                }
-                finally {
-                    onSuccess(jsonArray, callback);
-                }
-            } catch (HyphenateException e) {
-                onError(e, callback);
-            }
-        });
-        return null;
-    }
-
     private String kickDeviceWithToken(JSONObject param, EMWrapperCallback callback) throws JSONException {
         String userId = param.getString("userId");
         String token = param.getString("token");
         String resource = param.getString("resource");
-        asyncRunnable(()->{
+        asyncRunnable(() -> {
             try {
                 EMClient.getInstance().kickDeviceWithToken(userId, token, resource);
-                onSuccess(true, callback);
+                onSuccess(null, callback);
             } catch (HyphenateException e) {
                 onError(e, callback);
             }
@@ -350,10 +262,10 @@ public class EMClientWrapper extends EMBaseWrapper {
         String username = param.getString("userId");
         String token = param.getString("token");
 
-        asyncRunnable(()->{
+        asyncRunnable(() -> {
             try {
                 EMClient.getInstance().kickAllDevicesWithToken(username, token);
-                onSuccess(true, callback);
+                onSuccess(null, callback);
             } catch (HyphenateException e) {
                 onError(e, callback);
             }
@@ -364,29 +276,28 @@ public class EMClientWrapper extends EMBaseWrapper {
     private String getLoggedInDevicesFromServerWithToken(JSONObject param, EMWrapperCallback callback) throws JSONException {
         String username = param.getString("userId");
         String token = param.getString("token");
-        asyncRunnable(()->{
-            try {
-                List<EMDeviceInfo> devices = EMClient.getInstance().getLoggedInDevicesFromServerWithToken(username, token);
-                JSONArray jsonArray = new JSONArray();
-                try {
-                    for (EMDeviceInfo info: devices) {
-                        jsonArray.put(EMDeviceInfoHelper.toJson(info));
+        EMClient.getInstance().fetchLoggedInDevicesFromServerWithToken(username, token,
+                new EMCommonValueCallback<List<EMDeviceInfo>>(callback) {
+                    @Override
+                    public void onSuccess(List<EMDeviceInfo> devices) {
+                        JSONArray jsonArray = new JSONArray();
+                        try {
+                            if (devices != null) {
+                                for (EMDeviceInfo info : devices) {
+                                    jsonArray.put(EMDeviceInfoHelper.toJson(info));
+                                }
+                            }
+                        } catch (JSONException e) {
+                            e.printStackTrace();
+                        } finally {
+                            updateObject(jsonArray);
+                        }
                     }
-                }catch (JSONException e) {
-                    e.printStackTrace();
-                }
-                finally {
-                    onSuccess(jsonArray, callback);
-                }
-            } catch (HyphenateException e) {
-                onError(e, callback);
-            }
-        });
+                });
         return null;
     }
 
     private void registerEaseListener() {
-
         wrapperConnectionListener = new EMWrapperConnectionListener();
         wrapperMultiDeviceListener = new EMWrapperMultiDeviceListener();
         EMClient.getInstance().addConnectionListener(wrapperConnectionListener);
@@ -405,5 +316,4 @@ public class EMClientWrapper extends EMBaseWrapper {
         messageManager = new EMMessageManager();
         conversationWrapper = new EMConversationWrapper();
     }
-
 }

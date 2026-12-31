@@ -16,11 +16,10 @@ NS_ASSUME_NONNULL_BEGIN
 + (int)premissionTypeToInt:(EMGroupPermissionType)type;
 @end
 
-@interface EMGroupOptions (Helper) <EaseModeToJson>
-+ (EMGroupOptions *)formJson:(NSDictionary *)dict;
+@interface EMGroupConfigs (Helper) <EaseModeToJson>
++ (EMGroupConfigs *)fromJson:(nullable NSDictionary *)dict;
++ (EMGroupConfigsType)configsTypeFromMask:(int)optionsMask;
 - (NSDictionary *)toJson;
-+ (EMGroupStyle)styleFromInt:(int)style;
-+ (int)styleToInt:(EMGroupStyle)style;
 @end
 
 @interface EMGroupSharedFile (Helper) <EaseModeToJson>

@@ -1,18 +1,15 @@
 package com.hyphenate.wrapper;
 
-import com.hyphenate.EMContactListener;
 import com.hyphenate.chat.EMClient;
 import com.hyphenate.chat.EMContact;
-import com.hyphenate.chat.EMCursorResult;
 import com.hyphenate.exceptions.HyphenateException;
 import com.hyphenate.wrapper.callback.EMCommonCallback;
 import com.hyphenate.wrapper.callback.EMCommonValueCallback;
-import com.hyphenate.wrapper.helper.EMContactHelper;
-import com.hyphenate.wrapper.helper.EMCursorResultHelper;
-import com.hyphenate.wrapper.listeners.EMWrapperContactListener;
-import com.hyphenate.wrapper.util.EMSDKMethod;
-import com.hyphenate.wrapper.util.EMHelper;
 import com.hyphenate.wrapper.callback.EMWrapperCallback;
+import com.hyphenate.wrapper.helper.EMContactHelper;
+import com.hyphenate.wrapper.listeners.EMWrapperContactListener;
+import com.hyphenate.wrapper.util.EMHelper;
+import com.hyphenate.wrapper.util.EMSDKMethod;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -20,7 +17,7 @@ import org.json.JSONObject;
 
 import java.util.List;
 
-public class EMContactManagerWrapper extends EMBaseWrapper{
+public class EMContactManagerWrapper extends EMBaseWrapper {
 
     public EMWrapperContactListener wrapperContactListener;
 
@@ -34,8 +31,6 @@ public class EMContactManagerWrapper extends EMBaseWrapper{
             ret = addContact(jsonObject, callback);
         } else if (EMSDKMethod.deleteContact.equals(method)) {
             ret = deleteContact(jsonObject, callback);
-        } else if (EMSDKMethod.getAllContactsFromServer.equals(method)) {
-            ret = getAllContactsFromServer(callback);
         } else if (EMSDKMethod.getAllContactsFromDB.equals(method)) {
             ret = getAllContactsFromDB(callback);
         } else if (EMSDKMethod.addUserToBlockList.equals(method)) {
@@ -58,10 +53,6 @@ public class EMContactManagerWrapper extends EMBaseWrapper{
             ret = fetchContactFromLocal(jsonObject, callback);
         } else if (EMSDKMethod.fetchAllContactsFromLocal.equals(method)) {
             ret = fetchAllContactsFromLocal(callback);
-        } else if (EMSDKMethod.fetchAllContactsFromServer.equals(method)) {
-            ret = fetchAllContactsFromServer(callback);
-        } else if (EMSDKMethod.fetchAllContactsFromServerByPage.equals(method)) {
-            ret = fetchAllContactsFromServerByPage(jsonObject, callback);
         } else {
             ret = super.onMethodCall(method, jsonObject, callback);
         }
@@ -70,10 +61,7 @@ public class EMContactManagerWrapper extends EMBaseWrapper{
 
     private String addContact(JSONObject params, EMWrapperCallback callback) throws JSONException {
         String username = params.getString("userId");
-        String reason = null;
-        if(params.has("msg")) {
-            reason = params.getString("msg");
-        }
+        String reason = params.has("msg") ? params.getString("msg") : null;
         String finalReason = reason;
         asyncRunnable(() -> {
             try {
@@ -100,29 +88,17 @@ public class EMContactManagerWrapper extends EMBaseWrapper{
         return null;
     }
 
-    private String getAllContactsFromServer(EMWrapperCallback callback) {
-        asyncRunnable(() -> {
-            try {
-                List<String> contacts = EMClient.getInstance().contactManager().getAllContactsFromServer();
-                onSuccess(EMHelper.stringListToJsonArray(contacts), callback);
-            } catch (HyphenateException e) {
-                onError(e, callback);
-            }
-        });
-        return null;
-    }
-
-    private String getAllContactsFromDB(EMWrapperCallback callback) throws JSONException{
+    private String getAllContactsFromDB(EMWrapperCallback callback) throws JSONException {
         List<String> contacts = null;
         try {
             contacts = EMClient.getInstance().contactManager().getContactsFromLocal();
-        }catch (HyphenateException e) {
-
+        } catch (HyphenateException e) {
+            e.printStackTrace();
         }
-        return EMHelper.getReturnJsonObject(contacts).toString();
+        return EMHelper.getReturnJsonObject(EMHelper.stringListToJsonArray(contacts)).toString();
     }
 
-    private String addUserToBlockList( JSONObject params, EMWrapperCallback callback) throws JSONException {
+    private String addUserToBlockList(JSONObject params, EMWrapperCallback callback) throws JSONException {
         String username = params.getString("userId");
         asyncRunnable(() -> {
             try {
@@ -135,7 +111,7 @@ public class EMContactManagerWrapper extends EMBaseWrapper{
         return null;
     }
 
-    private String removeUserFromBlockList( JSONObject params, EMWrapperCallback callback) throws JSONException {
+    private String removeUserFromBlockList(JSONObject params, EMWrapperCallback callback) throws JSONException {
         String username = params.getString("userId");
         asyncRunnable(() -> {
             try {
@@ -160,12 +136,12 @@ public class EMContactManagerWrapper extends EMBaseWrapper{
         return null;
     }
 
-    private String getBlockListFromDB(EMWrapperCallback callback) throws JSONException{
+    private String getBlockListFromDB(EMWrapperCallback callback) throws JSONException {
         List<String> contacts = EMClient.getInstance().contactManager().getBlackListUsernames();
         return EMHelper.getReturnJsonObject(EMHelper.stringListToJsonArray(contacts)).toString();
     }
 
-    private String acceptInvitation( JSONObject params, EMWrapperCallback callback) throws JSONException {
+    private String acceptInvitation(JSONObject params, EMWrapperCallback callback) throws JSONException {
         String username = params.getString("userId");
         asyncRunnable(() -> {
             try {
@@ -178,7 +154,7 @@ public class EMContactManagerWrapper extends EMBaseWrapper{
         return null;
     }
 
-    private String declineInvitation( JSONObject params, EMWrapperCallback callback) throws JSONException {
+    private String declineInvitation(JSONObject params, EMWrapperCallback callback) throws JSONException {
         String username = params.getString("userId");
         asyncRunnable(() -> {
             try {
@@ -203,7 +179,7 @@ public class EMContactManagerWrapper extends EMBaseWrapper{
         return null;
     }
 
-    private String setContactRemark(JSONObject params, EMWrapperCallback callback) throws JSONException{
+    private String setContactRemark(JSONObject params, EMWrapperCallback callback) throws JSONException {
         String username = params.getString("userId");
         String remark = params.getString("remark");
         EMClient.getInstance().contactManager().asyncSetContactRemark(username, remark, new EMCommonCallback(callback));
@@ -216,7 +192,7 @@ public class EMContactManagerWrapper extends EMBaseWrapper{
         try {
             contact = EMClient.getInstance().contactManager().fetchContactFromLocal(username);
         } catch (HyphenateException e) {
-
+            e.printStackTrace();
         }
         return EMHelper.getReturnJsonObject(EMContactHelper.toJson(contact)).toString();
     }
@@ -227,8 +203,10 @@ public class EMContactManagerWrapper extends EMBaseWrapper{
             public void onSuccess(List<EMContact> object) {
                 JSONArray arrayList = new JSONArray();
                 try {
-                    for (EMContact contact : object) {
-                        arrayList.put(EMContactHelper.toJson(contact));
+                    if (object != null) {
+                        for (EMContact contact : object) {
+                            arrayList.put(EMContactHelper.toJson(contact));
+                        }
                     }
                 } catch (JSONException e) {
                     e.printStackTrace();
@@ -239,48 +217,6 @@ public class EMContactManagerWrapper extends EMBaseWrapper{
         };
 
         EMClient.getInstance().contactManager().asyncFetchAllContactsFromLocal(callBack);
-        return null;
-    }
-
-    private String fetchAllContactsFromServer(EMWrapperCallback callback) {
-        EMCommonValueCallback<List<EMContact>> callBack = new EMCommonValueCallback<List<EMContact>>(callback) {
-            @Override
-            public void onSuccess(List<EMContact> object) {
-                JSONArray arrayList = new JSONArray();
-                try {
-                    for (EMContact contact : object) {
-                        arrayList.put(EMContactHelper.toJson(contact));
-                    }
-                } catch (JSONException e) {
-                    e.printStackTrace();
-                } finally {
-                    updateObject(arrayList);
-                }
-            }
-        };
-
-        EMClient.getInstance().contactManager().asyncFetchAllContactsFromServer(callBack);
-        return null;
-    }
-
-    private String fetchAllContactsFromServerByPage(JSONObject params, EMWrapperCallback callback) throws JSONException {
-        int limit = params.optInt("limit");
-        String cursor = params.optString("cursor");
-        EMCommonValueCallback<EMCursorResult<EMContact>> callBack = new EMCommonValueCallback<EMCursorResult<EMContact>>(callback) {
-            @Override
-            public void onSuccess(EMCursorResult<EMContact> object) {
-                JSONObject jo = null;
-                try {
-                    jo = EMCursorResultHelper.toJson(object);
-                } catch (JSONException e) {
-                    e.printStackTrace();
-                } finally {
-                    updateObject(jo);
-                }
-            }
-        };
-
-        EMClient.getInstance().contactManager().asyncFetchAllContactsFromServer(limit, cursor, callBack);
         return null;
     }
 

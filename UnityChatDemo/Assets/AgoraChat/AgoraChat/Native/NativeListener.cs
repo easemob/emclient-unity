@@ -9,6 +9,8 @@ namespace AgoraChat
 {
 #if _WIN32
     internal delegate void NativeListenerEvent(string listener, string method, [MarshalAs(UnmanagedType.LPTStr)] string jsonString);
+#elif NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_0_OR_GREATER || UNITY_2021_2_OR_NEWER
+    internal delegate void NativeListenerEvent([MarshalAs(UnmanagedType.LPUTF8Str)] string listener, [MarshalAs(UnmanagedType.LPUTF8Str)] string method, [MarshalAs(UnmanagedType.LPUTF8Str)] string jsonString);
 #else
     internal delegate void NativeListenerEvent(string listener, string method, string jsonString);
 #endif
@@ -147,6 +149,8 @@ namespace AgoraChat
 #else
 #if ENABLE_IL2CPP
             CWrapperNative.Init(0, COMPILE_TYPE_IL2CPP, OnRunCallback);
+#elif NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_0_OR_GREATER || UNITY_2021_2_OR_NEWER
+            CWrapperNative.Init(0, COMPILE_TYPE_IL2CPP, s_onRunCallback);
 #else
             CWrapperNative.Init(0, COMPILE_TYPE_MONO, s_onRunCallback);
 #endif

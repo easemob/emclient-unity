@@ -1,22 +1,26 @@
 package com.hyphenate.wrapper.helper;
 
-import com.hyphenate.chat.EMGroupReadAck;
+import com.hyphenate.chat.EMGroupMemberInfo;
+import com.hyphenate.chat.EMGroupReadReceipt;
 
 import org.json.JSONException;
 import org.json.JSONObject;
 
 public class EMGroupAckHelper {
-    public static JSONObject toJson(EMGroupReadAck ack) throws JSONException {
-        if (ack == null) return null;
+    public static JSONObject toJson(EMGroupReadReceipt receipt) throws JSONException {
+        if (receipt == null) return null;
         JSONObject data = new JSONObject();
-        data.put("msgId", ack.getMsgId());
-        data.put("ackId", ack.getAckId());
-        data.put("from", ack.getFrom());
-        data.put("count", ack.getCount());
-        data.put("timestamp", ack.getTimestamp());
-        if (ack.getContent() != null) {
-            data.put("content", ack.getContent());
+        data.put("msgId", receipt.getMsgId());
+        data.put("ackId", receipt.getAckId());
+        EMGroupMemberInfo fromMember = receipt.getFrom();
+        if (fromMember != null) {
+            data.put("from", fromMember.getUserId());
+            data.put("fromMember", EMGroupMemberInfoHelper.toJson(fromMember));
+        } else {
+            data.put("from", "");
         }
+        data.put("count", receipt.getCount());
+        data.put("timestamp", receipt.getTimestamp());
         return data;
     }
 }

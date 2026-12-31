@@ -2,17 +2,14 @@ package com.hyphenate.wrapper.listeners;
 
 import com.hyphenate.EMGroupChangeListener;
 import com.hyphenate.chat.EMGroup;
-import com.hyphenate.chat.EMMessageReaction;
 import com.hyphenate.chat.EMMucSharedFile;
 import com.hyphenate.wrapper.EMWrapperHelper;
 import com.hyphenate.wrapper.helper.EMGroupHelper;
-import com.hyphenate.wrapper.helper.EMMessageReactionHelper;
 import com.hyphenate.wrapper.helper.EMMucSharedFileHelper;
 import com.hyphenate.wrapper.util.EMHelper;
 import com.hyphenate.wrapper.util.EMSDKMethod;
 import com.hyphenate.wrapper.util.EMWrapperThreadUtil;
 
-import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -25,9 +22,9 @@ public class EMWrapperGroupListener implements EMGroupChangeListener {
         try {
             JSONObject data = new JSONObject();
             data.put("groupId", groupId);
-            data.put("userIds", whitelist);
-            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener,EMSDKMethod.onAddAllowListMembersFromGroup, data.toString()));
-        }catch (JSONException e) {
+            data.put("userIds", EMHelper.stringListToJsonArray(whitelist));
+            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener, EMSDKMethod.onAddAllowListMembersFromGroup, data.toString()));
+        } catch (JSONException e) {
             e.printStackTrace();
         }
     }
@@ -37,9 +34,9 @@ public class EMWrapperGroupListener implements EMGroupChangeListener {
         try {
             JSONObject data = new JSONObject();
             data.put("groupId", groupId);
-            data.put("userIds", whitelist);
-            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener,EMSDKMethod.onRemoveAllowListMembersFromGroup, data.toString()));
-        }catch (JSONException e) {
+            data.put("userIds", EMHelper.stringListToJsonArray(whitelist));
+            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener, EMSDKMethod.onRemoveAllowListMembersFromGroup, data.toString()));
+        } catch (JSONException e) {
             e.printStackTrace();
         }
     }
@@ -50,8 +47,8 @@ public class EMWrapperGroupListener implements EMGroupChangeListener {
             JSONObject data = new JSONObject();
             data.put("groupId", groupId);
             data.put("isMuteAll", isMuted);
-            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener,EMSDKMethod.onAllMemberMuteChangedFromGroup, data.toString()));
-        }catch (JSONException e) {
+            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener, EMSDKMethod.onAllMemberMuteChangedFromGroup, data.toString()));
+        } catch (JSONException e) {
             e.printStackTrace();
         }
     }
@@ -64,8 +61,8 @@ public class EMWrapperGroupListener implements EMGroupChangeListener {
             data.put("name", groupName);
             data.put("userId", inviter);
             data.put("msg", reason);
-            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener,EMSDKMethod.onInvitationReceivedFromGroup, data.toString()));
-        }catch (JSONException e) {
+            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener, EMSDKMethod.onInvitationReceivedFromGroup, data.toString()));
+        } catch (JSONException e) {
             e.printStackTrace();
         }
     }
@@ -78,8 +75,8 @@ public class EMWrapperGroupListener implements EMGroupChangeListener {
             data.put("name", groupName);
             data.put("userId", applicant);
             data.put("msg", reason);
-            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener,EMSDKMethod.onRequestToJoinReceivedFromGroup, data.toString()));
-        }catch (JSONException e) {
+            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener, EMSDKMethod.onRequestToJoinReceivedFromGroup, data.toString()));
+        } catch (JSONException e) {
             e.printStackTrace();
         }
     }
@@ -91,22 +88,10 @@ public class EMWrapperGroupListener implements EMGroupChangeListener {
             data.put("groupId", groupId);
             data.put("name", groupName);
             data.put("userId", accept);
-            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener,EMSDKMethod.onRequestToJoinAcceptedFromGroup, data.toString()));
-        }catch (JSONException e) {
+            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener, EMSDKMethod.onRequestToJoinAcceptedFromGroup, data.toString()));
+        } catch (JSONException e) {
             e.printStackTrace();
         }
-    }
-
-    @Override
-    public void onRequestToJoinDeclined(String groupId, String groupName, String decliner, String reason) {
-        /*try {
-            JSONObject data = new JSONObject();
-            data.put("groupId", groupId);
-            data.put("msg", reason);
-            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener,EMSDKMethod.onRequestToJoinDeclinedFromGroup, data.toString()));
-        }catch (JSONException e) {
-            e.printStackTrace();
-        }*/
     }
 
     @Override
@@ -117,8 +102,8 @@ public class EMWrapperGroupListener implements EMGroupChangeListener {
             data.put("msg", reason);
             data.put("decliner", decliner);
             data.put("applicant", applicant);
-            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener,EMSDKMethod.onRequestToJoinDeclinedFromGroup, data.toString()));
-        }catch (JSONException e) {
+            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener, EMSDKMethod.onRequestToJoinDeclinedFromGroup, data.toString()));
+        } catch (JSONException e) {
             e.printStackTrace();
         }
     }
@@ -129,8 +114,8 @@ public class EMWrapperGroupListener implements EMGroupChangeListener {
             JSONObject data = new JSONObject();
             data.put("groupId", groupId);
             data.put("userId", invitee);
-            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener,EMSDKMethod.onInvitationAcceptedFromGroup, data.toString()));
-        }catch (JSONException e) {
+            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener, EMSDKMethod.onInvitationAcceptedFromGroup, data.toString()));
+        } catch (JSONException e) {
             e.printStackTrace();
         }
     }
@@ -142,8 +127,8 @@ public class EMWrapperGroupListener implements EMGroupChangeListener {
             data.put("groupId", groupId);
             data.put("userId", invitee);
             data.put("msg", reason);
-            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener,EMSDKMethod.onInvitationDeclinedFromGroup, data.toString()));
-        }catch (JSONException e) {
+            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener, EMSDKMethod.onInvitationDeclinedFromGroup, data.toString()));
+        } catch (JSONException e) {
             e.printStackTrace();
         }
     }
@@ -154,8 +139,8 @@ public class EMWrapperGroupListener implements EMGroupChangeListener {
             JSONObject data = new JSONObject();
             data.put("groupId", groupId);
             data.put("name", groupName);
-            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener,EMSDKMethod.onUserRemovedFromGroup, data.toString()));
-        }catch (JSONException e) {
+            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener, EMSDKMethod.onUserRemovedFromGroup, data.toString()));
+        } catch (JSONException e) {
             e.printStackTrace();
         }
     }
@@ -166,8 +151,8 @@ public class EMWrapperGroupListener implements EMGroupChangeListener {
             JSONObject data = new JSONObject();
             data.put("groupId", groupId);
             data.put("name", groupName);
-            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener,EMSDKMethod.onDestroyedFromGroup, data.toString()));
-        }catch (JSONException e) {
+            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener, EMSDKMethod.onDestroyedFromGroup, data.toString()));
+        } catch (JSONException e) {
             e.printStackTrace();
         }
     }
@@ -179,8 +164,8 @@ public class EMWrapperGroupListener implements EMGroupChangeListener {
             data.put("groupId", groupId);
             data.put("userId", inviter);
             data.put("msg", inviteMessage);
-            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener,EMSDKMethod.onAutoAcceptInvitationFromGroup, data.toString()));
-        }catch (JSONException e) {
+            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener, EMSDKMethod.onAutoAcceptInvitationFromGroup, data.toString()));
+        } catch (JSONException e) {
             e.printStackTrace();
         }
     }
@@ -190,10 +175,10 @@ public class EMWrapperGroupListener implements EMGroupChangeListener {
         try {
             JSONObject data = new JSONObject();
             data.put("groupId", groupId);
-            data.put("userIds", mutes);
+            data.put("userIds", EMHelper.stringListToJsonArray(mutes));
             data.put("expireTime", muteExpire);
-            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener,EMSDKMethod.onMuteListAddedFromGroup, data.toString()));
-        }catch (JSONException e) {
+            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener, EMSDKMethod.onMuteListAddedFromGroup, data.toString()));
+        } catch (JSONException e) {
             e.printStackTrace();
         }
     }
@@ -203,9 +188,9 @@ public class EMWrapperGroupListener implements EMGroupChangeListener {
         try {
             JSONObject data = new JSONObject();
             data.put("groupId", groupId);
-            data.put("userIds", mutes);
-            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener,EMSDKMethod.onMuteListRemovedFromGroup, data.toString()));
-        }catch (JSONException e) {
+            data.put("userIds", EMHelper.stringListToJsonArray(mutes));
+            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener, EMSDKMethod.onMuteListRemovedFromGroup, data.toString()));
+        } catch (JSONException e) {
             e.printStackTrace();
         }
     }
@@ -216,8 +201,8 @@ public class EMWrapperGroupListener implements EMGroupChangeListener {
             JSONObject data = new JSONObject();
             data.put("groupId", groupId);
             data.put("userId", administrator);
-            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener,EMSDKMethod.onAdminAddedFromGroup, data.toString()));
-        }catch (JSONException e) {
+            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener, EMSDKMethod.onAdminAddedFromGroup, data.toString()));
+        } catch (JSONException e) {
             e.printStackTrace();
         }
     }
@@ -228,8 +213,8 @@ public class EMWrapperGroupListener implements EMGroupChangeListener {
             JSONObject data = new JSONObject();
             data.put("groupId", groupId);
             data.put("userId", administrator);
-            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener,EMSDKMethod.onAdminRemovedFromGroup, data.toString()));
-        }catch (JSONException e) {
+            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener, EMSDKMethod.onAdminRemovedFromGroup, data.toString()));
+        } catch (JSONException e) {
             e.printStackTrace();
         }
     }
@@ -241,32 +226,8 @@ public class EMWrapperGroupListener implements EMGroupChangeListener {
             data.put("groupId", groupId);
             data.put("newOwner", newOwner);
             data.put("oldOwner", oldOwner);
-            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener,EMSDKMethod.onOwnerChangedFromGroup, data.toString()));
-        }catch (JSONException e) {
-            e.printStackTrace();
-        }
-    }
-
-    @Override
-    public void onMemberJoined(String groupId, String member) {
-        try {
-            JSONObject data = new JSONObject();
-            data.put("groupId", groupId);
-            data.put("userId", member);
-            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener,EMSDKMethod.onMemberJoinedFromGroup, data.toString()));
-        }catch (JSONException e) {
-            e.printStackTrace();
-        }
-    }
-
-    @Override
-    public void onMemberExited(String groupId, String member) {
-        try {
-            JSONObject data = new JSONObject();
-            data.put("groupId", groupId);
-            data.put("userId", member);
-            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener,EMSDKMethod.onMemberExitedFromGroup, data.toString()));
-        }catch (JSONException e) {
+            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener, EMSDKMethod.onOwnerChangedFromGroup, data.toString()));
+        } catch (JSONException e) {
             e.printStackTrace();
         }
     }
@@ -276,9 +237,9 @@ public class EMWrapperGroupListener implements EMGroupChangeListener {
         try {
             JSONObject data = new JSONObject();
             data.put("groupId", groupId);
-            data.put("userIds", members);
-            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener,EMSDKMethod.onMembersJoinedFromGroup, data.toString()));
-        }catch (JSONException e) {
+            data.put("userIds", EMHelper.stringListToJsonArray(members));
+            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener, EMSDKMethod.onMembersJoinedFromGroup, data.toString()));
+        } catch (JSONException e) {
             e.printStackTrace();
         }
     }
@@ -288,9 +249,9 @@ public class EMWrapperGroupListener implements EMGroupChangeListener {
         try {
             JSONObject data = new JSONObject();
             data.put("groupId", groupId);
-            data.put("userIds", members);
-            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener,EMSDKMethod.onMembersExitedFromGroup, data.toString()));
-        }catch (JSONException e) {
+            data.put("userIds", EMHelper.stringListToJsonArray(members));
+            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener, EMSDKMethod.onMembersExitedFromGroup, data.toString()));
+        } catch (JSONException e) {
             e.printStackTrace();
         }
     }
@@ -301,8 +262,8 @@ public class EMWrapperGroupListener implements EMGroupChangeListener {
             JSONObject data = new JSONObject();
             data.put("groupId", groupId);
             data.put("announcement", announcement);
-            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener,EMSDKMethod.onAnnouncementChangedFromGroup, data.toString()));
-        }catch (JSONException e) {
+            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener, EMSDKMethod.onAnnouncementChangedFromGroup, data.toString()));
+        } catch (JSONException e) {
             e.printStackTrace();
         }
     }
@@ -311,20 +272,10 @@ public class EMWrapperGroupListener implements EMGroupChangeListener {
     public void onSharedFileAdded(String groupId, EMMucSharedFile sharedFile) {
         try {
             JSONObject data = new JSONObject();
-            /* test:
-            JSONObject file = new JSONObject();
-            file.put("fileId", "file.getFileId()");
-            file.put("name", "file.getFileName()");
-            file.put("owner", "file.getFileOwner()");
-            file.put("createTime", Integer.valueOf(200000000));
-            file.put("fileSize", Integer.valueOf(100000000));
-            data.put("file", file);
-            */
-
             data.put("groupId", groupId);
             data.put("file", EMMucSharedFileHelper.toJson(sharedFile));
-            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener,EMSDKMethod.onSharedFileAddedFromGroup, data.toString()));
-        }catch (JSONException e) {
+            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener, EMSDKMethod.onSharedFileAddedFromGroup, data.toString()));
+        } catch (JSONException e) {
             e.printStackTrace();
         }
     }
@@ -335,8 +286,8 @@ public class EMWrapperGroupListener implements EMGroupChangeListener {
             JSONObject data = new JSONObject();
             data.put("groupId", groupId);
             data.put("fileId", fileId);
-            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener,EMSDKMethod.onSharedFileDeletedFromGroup, data.toString()));
-        }catch (JSONException e) {
+            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener, EMSDKMethod.onSharedFileDeletedFromGroup, data.toString()));
+        } catch (JSONException e) {
             e.printStackTrace();
         }
     }
@@ -346,8 +297,8 @@ public class EMWrapperGroupListener implements EMGroupChangeListener {
         try {
             JSONObject data = new JSONObject();
             data.put("group", EMGroupHelper.toJson(group));
-            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener,EMSDKMethod.onSpecificationChangedFromGroup, data.toString()));
-        }catch (JSONException e) {
+            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener, EMSDKMethod.onSpecificationChangedFromGroup, data.toString()));
+        } catch (JSONException e) {
             e.printStackTrace();
         }
     }
@@ -358,9 +309,8 @@ public class EMWrapperGroupListener implements EMGroupChangeListener {
             JSONObject data = new JSONObject();
             data.put("groupId", group.getGroupId());
             data.put("isDisabled", isDisabled);
-
             post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener, EMSDKMethod.onStateChangedFromGroup, data.toString()));
-        }catch (JSONException e) {
+        } catch (JSONException e) {
             e.printStackTrace();
         }
     }
@@ -375,16 +325,26 @@ public class EMWrapperGroupListener implements EMGroupChangeListener {
             JSONObject attr = EMHelper.stringMapToJsonObject(attribute);
             data.put("attrs", attr);
             post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener, EMSDKMethod.onUpdateMemberAttributesFromGroup, data.toString()));
-        }catch (JSONException e) {
+        } catch (JSONException e) {
             e.printStackTrace();
         }
     }
 
+    @Override
+    public void onUserGroupNamecardUpdated(String groupId, String userId, String groupNamecard) {
+        try {
+            JSONObject data = new JSONObject();
+            data.put("groupId", groupId);
+            data.put("userId", userId);
+            data.put("namecard", groupNamecard != null ? groupNamecard : "");
+            post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener, EMSDKMethod.onUserGroupNamecardUpdated, data.toString()));
+        } catch (JSONException e) {
+            e.printStackTrace();
+        }
+    }
 
-
-    // 测试用假数据
     public void onTestSharedFileAdded(String groupId, JSONObject data) {
-        post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener,EMSDKMethod.onSharedFileAddedFromGroup, data.toString()));
+        post(() -> EMWrapperHelper.listener.onReceive(EMSDKMethod.groupListener, EMSDKMethod.onSharedFileAddedFromGroup, data.toString()));
     }
 
     public void post(Runnable runnable) {

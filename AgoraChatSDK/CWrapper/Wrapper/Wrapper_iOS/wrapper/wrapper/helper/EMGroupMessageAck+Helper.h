@@ -10,7 +10,7 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-@interface EMGroupMessageAck (Helper) <EaseModeToJson>
+@interface EMGroupReadReceipt (Helper) <EaseModeToJson>
 - (NSDictionary *)toJson;
 @end
 

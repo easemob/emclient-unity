@@ -26,35 +26,29 @@ static NSString *const conversationManager = @"EMConversationManager";
 
 /// EMClient methods
 static NSString *const init = @"init";
-static NSString *const createAccount = @"createAccount";
-static NSString *const login = @"login";
-static NSString *const loginWithAgoraToken = @"loginWithAgoraToken";
-static NSString *const renewToken = @"renewToken";
-static NSString *const logout = @"logout";
 static NSString *const changeAppKey = @"changeAppKey";
 static NSString *const changeAppId = @"changeAppId";
+static NSString *const loginWithToken = @"loginWithToken";
+static NSString *const renewToken = @"renewToken";
+static NSString *const logout = @"logout";
+static NSString *const clearResource = @"clearResource";
 
 static NSString *const uploadLog = @"uploadLog";
 static NSString *const compressLogs = @"compressLogs";
-static NSString *const kickDevice = @"kickDevice";
-static NSString *const kickAllDevices = @"kickAllDevices";
-static NSString *const getLoggedInDevicesFromServer = @"getLoggedInDevicesFromServer";
 static NSString *const kickDeviceWithToken = @"kickDeviceWithToken";
 static NSString *const kickAllDevicesWithToken = @"kickAllDevicesWithToken";
 static NSString *const getLoggedInDevicesFromServerWithToken = @"getLoggedInDevicesFromServerWithToken";
 
-
-
 static NSString *const getToken = @"getToken";
 static NSString *const getCurrentUser = @"getCurrentUser";
-static NSString *const isLoggedInBefore = @"isLoggedInBefore";
 static NSString *const isConnected = @"isConnected";
+static NSString *const connectionState = @"connectionState";
+static NSString *const getCorrectedTimestampMs = @"getCorrectedTimestampMs";
 
 
 /// EMContactManager methods
 static NSString *const addContact = @"addContact";
 static NSString *const deleteContact = @"deleteContact";
-static NSString *const getAllContactsFromServer = @"getAllContactsFromServer";
 static NSString *const getAllContactsFromDB = @"getAllContactsFromDB";
 static NSString *const addUserToBlockList = @"addUserToBlockList";
 static NSString *const removeUserFromBlockList = @"removeUserFromBlockList";
@@ -66,40 +60,26 @@ static NSString *const getSelfIdsOnOtherPlatform = @"getSelfIdsOnOtherPlatform";
 static NSString *const setContactRemark = @"setContactRemark";
 static NSString *const fetchContactFromLocal = @"fetchContactFromLocal";
 static NSString *const fetchAllContactsFromLocal = @"fetchAllContactsFromLocal";
-static NSString *const fetchAllContactsFromServer = @"fetchAllContactsFromServer";
-static NSString *const fetchAllContactsFromServerByPage = @"fetchAllContactsFromServerByPage";
 
 
 /// EMChatManager methods
 static NSString *const sendMessage = @"sendMessage";
 static NSString *const resendMessage = @"resendMessage";
-static NSString *const ackMessageRead = @"ackMessageRead";
-static NSString *const ackGroupMessageRead = @"ackGroupMessageRead";
-static NSString *const ackConversationRead = @"ackConversationRead";
 static NSString *const recallMessage = @"recallMessage";
 static NSString *const getConversation = @"getConversation";
 static NSString *const getThreadConversation = @"getThreadConversation";
-static NSString *const markAllChatMsgAsRead = @"markAllChatMsgAsRead";
 static NSString *const getUnreadMessageCount = @"getUnreadMessageCount";
 static NSString *const getMessagesCount = @"getMessagesCount";
 static NSString *const updateChatMessage = @"updateChatMessage";
 static NSString *const downloadAttachment = @"downloadAttachment";
 static NSString *const downloadThumbnail = @"downloadThumbnail";
 static NSString *const importMessages = @"importMessages";
-static NSString *const loadAllConversations = @"loadAllConversations";
-static NSString *const getConversationsFromServer = @"getConversationsFromServer";
-static NSString *const getConversationsFromServerWithCursor = @"getConversationsFromServerWithCursor";
-static NSString *const getConversationsFromServerWithCursorAndMark = @"getConversationsFromServerWithCursorAndMark";
-static NSString *const pinConversation = @"pinConversation";
-static NSString *const modifyMessage = @"modifyMessage";
-static NSString *const modifyMessageWithExt = @"modifyMessageWithExt";
 static NSString *const deleteConversation = @"deleteConversation";
-static NSString *const fetchHistoryMessages = @"fetchHistoryMessages";
+static NSString *const deleteConversations = @"deleteConversations";
 static NSString *const fetchHistoryMessagesBy = @"fetchHistoryMessagesBy";
-static NSString *const searchChatMsgFromDB = @"searchChatMsgFromDB";
 static NSString *const searchChatMsgFromDBWithScope = @"searchChatMsgFromDBWithScope";
 static NSString *const getMessage = @"getMessage";
-static NSString *const asyncFetchGroupAcks = @"asyncFetchGroupAcks";
+static NSString *const fetchGroupMessageReadReceipts = @"fetchGroupMessageReadReceipts";
 static NSString *const deleteRemoteConversation = @"deleteRemoteConversation";
 static NSString *const deleteMessagesBeforeTimestamp = @"deleteMessagesBeforeTimestamp";
 static NSString *const translateMessage = @"translateMessage";
@@ -109,16 +89,37 @@ static NSString *const removeReaction = @"removeReaction";
 static NSString *const fetchReactionList = @"fetchReactionList";
 static NSString *const fetchReactionDetail = @"fetchReactionDetail";
 static NSString *const loadConversationMessagesWithKeyword = @"loadConversationMessagesWithKeyword";
-static NSString *const reportMessage = @"reportMessage";
-static NSString *const fetchConversationsFromServerWithPage = @"fetchConversationsFromServerWithPage";
 static NSString *const removeMessagesFromServerWithMsgIds = @"removeMessagesFromServerWithMsgIds";
 static NSString *const removeMessagesFromServerWithTs = @"removeMessagesFromServerWithTs";
+static NSString *const pinConversation = @"pinConversation";
+static NSString *const removeEarlierHistoryMessages = @"removeEarlierHistoryMessages";
+static NSString *const modifyMessage = @"modifyMessage";
+static NSString *const modifyMessageWithExt = @"modifyMessageWithExt";
 static NSString *const downloadCombineMessages = @"downloadCombineMessages";
 static NSString *const markConversations = @"markConversations";
 static NSString *const deleteAllMessagesAndConversations = @"deleteAllMessagesAndConversations";
 static NSString *const pinMessage = @"pinMessage";
 static NSString *const getPinnedMessagesFromServer = @"getPinnedMessagesFromServer";
 static NSString *const loadMessages = @"loadMessages";
+static NSString *const sendMessageReadReceipts = @"sendMessageReadReceipts";
+static NSString *const clearConversationUnreadMessageCount = @"clearConversationUnreadMessageCount";
+static NSString *const clearAllConversationUnreadMessageCount = @"clearAllConversationUnreadMessageCount";
+static NSString *const getGroupMessageReadReceipts = @"getGroupMessageReadReceipts";
+static NSString *const downloadMessageAttachment = @"downloadMessageAttachment";
+static NSString *const getConversationsFromDB = @"getConversationsFromDB";
+static NSString *const voiceMessageToText = @"voiceMessageToText";
+static NSString *const voiceFileToText = @"voiceFileToText";
+static NSString *const searchServerMessages = @"searchServerMessages";
+static NSString *const cleanConversationsMemoryCache = @"cleanConversationsMemoryCache";
+static NSString *const addReactionV2 = @"addReactionV2";
+static NSString *const updateReactionV2 = @"updateReactionV2";
+static NSString *const removeReactionV2 = @"removeReactionV2";
+static NSString *const fetchReactionListV2 = @"fetchReactionListV2";
+static NSString *const fetchReactionLatestUsersV2 = @"fetchReactionLatestUsersV2";
+static NSString *const fetchReactionDetailV2 = @"fetchReactionDetailV2";
+static NSString *const getLocalReactionSummaryV2 = @"getLocalReactionSummaryV2";
+static NSString *const getLocalOwnReactionsV2 = @"getLocalOwnReactionsV2";
+static NSString *const getOwnReactionStateV2 = @"getOwnReactionStateV2";
 
 /// EMMessage listener
 static NSString *const onMessageProgressUpdate = @"onMessageProgressUpdate";
@@ -129,8 +130,6 @@ static NSString *const onMessageDeliveryAck = @"onMessageDeliveryAck";
 
 /// EMConversation
 static NSString *const getConversationUnreadMsgCount = @"getConversationUnreadMsgCount";
-static NSString *const markAllMessagesAsRead = @"markAllMessagesAsRead";
-static NSString *const markMessageAsRead = @"markMessageAsRead";
 static NSString *const syncConversationExt = @"syncConversationExt";
 static NSString *const removeMessage = @"removeMessage";
 static NSString *const removeMessages = @"removeMessages";
@@ -146,32 +145,26 @@ static NSString *const loadMsgWithKeywords = @"loadMsgWithKeywords";
 static NSString *const loadMsgWithMsgType = @"loadMsgWithMsgType";
 static NSString *const loadMsgWithMsgTypeList = @"loadMsgWithMsgTypeList";
 static NSString *const loadMsgWithTime = @"loadMsgWithTime";
-static NSString *const loadMsgWithScope = @"loadMsgWithScope";
 static NSString *const loadMsgWithScopeAndFromIds = @"loadMsgWithScopeAndFromIds";
 static NSString *const messageCount = @"messageCount";
 static NSString *const messageCountWithTS = @"messageCountWithTS";
 static NSString *const pinnedMessages = @"pinnedMessages";
 static NSString *const marks = @"marks";
+static NSString *const getReadTimestamp = @"getReadTimestamp";
 
 // EMMessage method
 static NSString *const getReactionList = @"getReactionList";
-static NSString *const groupAckCount = @"groupAckCount";
 static NSString *const getChatThread = @"chatThread";
 static NSString *const getHasDeliverAck = @"getHasDeliverAck";
-static NSString *const getHasReadAck = @"getHasReadAck";
 static NSString *const getPinnedInfo = @"pinnedInfo";
 
 
 // EMChatRoomManager
-static NSString *const joinChatRoom = @"joinChatRoom";
 static NSString *const joinChatRoomExt = @"joinChatRoomExt";
 static NSString *const leaveChatRoom = @"leaveChatRoom";
 static NSString *const fetchPublicChatRoomsFromServer = @"fetchPublicChatRoomsFromServer";
 static NSString *const fetchChatRoomInfoFromServer = @"fetchChatRoomInfoFromServer";
 static NSString *const getChatRoom = @"getChatRoom";
-static NSString *const getAllChatRooms = @"getAllChatRooms";
-static NSString *const createChatRoom = @"createChatRoom";
-static NSString *const destroyChatRoom = @"destroyChatRoom";
 static NSString *const changeChatRoomSubject = @"changeChatRoomSubject";
 static NSString *const changeChatRoomDescription = @"changeChatRoomDescription";
 static NSString *const fetchChatRoomMembers = @"fetchChatRoomMembers";
@@ -198,15 +191,12 @@ static NSString *const unMuteAllChatRoomMembers = @"unMuteAllChatRoomMembers";
 static NSString *const fetchChatRoomAttributes = @"fetchChatRoomAttributes";
 static NSString *const setChatRoomAttributes = @"setChatRoomAttributes";
 static NSString *const removeChatRoomAttributes = @"removeChatRoomAttributes";
+static NSString *const updateSelfNameCard = @"updateSelfNameCard";
 
 
 /// EMGroupManager
 static NSString *const getGroupWithId = @"getGroupWithId";
 static NSString *const getJoinedGroups = @"getJoinedGroups";
-static NSString *const getGroupsWithoutPushNotification = @"getGroupsWithoutPushNotification";
-static NSString *const getJoinedGroupsFromServer = @"getJoinedGroupsFromServer";
-static NSString *const getJoinedGroupsFromServerSimple = @"getJoinedGroupsFromServerSimple";
-static NSString *const getPublicGroupsFromServer = @"getPublicGroupsFromServer";
 static NSString *const createGroup = @"createGroup";
 static NSString *const createGroupWithAvatar = @"createGroupWithAvatar";
 static NSString *const getGroupSpecificationFromServer = @"getGroupSpecificationFromServer";
@@ -255,6 +245,9 @@ static NSString *const fetchMemberAttributes = @"fetchMemberAttributes";
 static NSString *const setMemberAttributes = @"setMemberAttributes";
 static NSString *const fetchMyGroupsCount = @"fetchMyGroupsCount";
 static NSString *const cleanAllGroupsFromDB = @"cleanAllGroupsFromDB";
+static NSString *const updateGroupOptions = @"updateGroupOptions";
+static NSString *const fetchNameCards = @"fetchNameCards";
+static NSString *const getGroupMemberNameCardFromCache = @"getGroupMemberNameCardFromCache";
 
 
 /// EMPushManager
@@ -291,6 +284,10 @@ static NSString *const updateOwnUserInfo = @"updateOwnUserInfo";
 static NSString *const updateOwnUserInfoWithType = @"updateOwnUserInfoWithType";
 static NSString *const fetchUserInfoById = @"fetchUserInfoById";
 static NSString *const fetchUserInfoByIdWithType = @"fetchUserInfoByIdWithType";
+static NSString *const subscribeUserInfo = @"subscribeUserInfo";
+static NSString *const unsubscribeUserInfo = @"unsubscribeUserInfo";
+static NSString *const fetchSubscribedUsers = @"fetchSubscribedUsers";
+static NSString *const getUserInfoFromLocal = @"getUserInfoFromLocal";
 
 /// EMPresenceManager methods
 static NSString *const presenceWithDescription = @"publishPresenceWithDescription";
@@ -329,23 +326,24 @@ static NSString *const groupListener = @"groupListener";
 static NSString *const chatRoomListener = @"chatRoomListener";
 static NSString *const chatThreadListener = @"chatThreadListener";
 static NSString *const presenceListener = @"presenceListener";
+static NSString *const userInfoListener = @"userInfoListener";
 static NSString *const callback = @"callback";
 static NSString *const callbackProgress = @"callbackProgress";
 
 // ChatManagerDelegate
 static NSString *const onMessagesReceived = @"onMessagesReceived";
 static NSString *const onCmdMessagesReceived = @"onCmdMessagesReceived";
-static NSString *const onMessagesRead = @"onMessagesRead";
-static NSString *const onGroupMessageRead = @"onGroupMessageRead";
-static NSString *const onReadAckForGroupMessageUpdated = @"onReadAckForGroupMessageUpdated";
+static NSString *const onMessageReadReceipts = @"onMessageReadReceipts";
 static NSString *const onMessagesDelivered = @"onMessagesDelivered";
 static NSString *const onMessagesRecalled = @"onMessagesRecalled";
 static NSString *const onMessagesRecalledByExt = @"onMessagesRecalledByExt";
 static NSString *const onConversationsUpdate = @"onConversationsUpdate";
-static NSString *const onConversationRead = @"onConversationRead";
 static NSString *const onMessageReactionDidChange = @"messageReactionDidChange";
+static NSString *const onMessageIdChanged = @"onMessageIdChanged";
 static NSString *const onMessageContentChanged = @"onMessageContentChanged";
 static NSString *const onMessagePinChanged = @"onMessagePinChanged";
+static NSString *const onStreamMessagesReceived = @"onStreamMessagesReceived";
+static NSString *const onReactionChangedV2 = @"onReactionChangedV2";
 
 // ChatThreadManagerDelegate
 static NSString *const onChatThreadCreate = @"onChatThreadCreate";
@@ -359,6 +357,7 @@ static NSString *const onContactDeleted = @"onContactDeleted";
 static NSString *const onContactInvited = @"onContactInvited";
 static NSString *const onFriendRequestAccepted = @"onFriendRequestAccepted";
 static NSString *const onFriendRequestDeclined = @"onFriendRequestDeclined";
+static NSString *const onContactInfoUpdate = @"onContactInfoUpdate";
 
 // MultiDeviceDelegate
 static NSString *const onContactMultiDevicesEvent = @"onContactMultiDevicesEvent";
@@ -386,6 +385,9 @@ static NSString *const onTokenWillExpire = @"onTokenWillExpire";
 static NSString *const onAppActiveNumberReachLimitation = @"onAppActiveNumberReachLimitation";
 static NSString *const onOfflineMessageSyncStart = @"onOfflineMessageSyncStart";
 static NSString *const onOfflineMessageSyncFinish = @"onOfflineMessageSyncFinish";
+static NSString *const onSyncDataStart = @"onSyncDataStart";
+static NSString *const onSyncDataFinished = @"onSyncDataFinished";
+static NSString *const onDatabaseOpened = @"onDatabaseOpened";
 
 // GroupManagerDeleagate
 static NSString *const onInvitationReceivedFromGroup = @"onInvitationReceivedFromGroup";
@@ -402,8 +404,6 @@ static NSString *const onMuteListRemovedFromGroup = @"onMuteListRemovedFromGroup
 static NSString *const onAdminAddedFromGroup = @"onAdminAddedFromGroup";
 static NSString *const onAdminRemovedFromGroup = @"onAdminRemovedFromGroup";
 static NSString *const onOwnerChangedFromGroup = @"onOwnerChangedFromGroup";
-static NSString *const onMemberJoinedFromGroup = @"onMemberJoinedFromGroup";
-static NSString *const onMemberExitedFromGroup = @"onMemberExitedFromGroup";
 static NSString *const onMembersJoinedFromGroup = @"onMembersJoinedFromGroup";
 static NSString *const onMembersExitedFromGroup = @"onMembersExitedFromGroup";
 static NSString *const onAnnouncementChangedFromGroup = @"onAnnouncementChangedFromGroup";
@@ -415,13 +415,18 @@ static NSString *const onAllMemberMuteChangedFromGroup = @"onAllMemberMuteChange
 static NSString *const onSpecificationChangedFromGroup = @"onSpecificationChangedFromGroup";
 static NSString *const onStateChangedFromGroup = @"onStateChangedFromGroup";
 static NSString *const onUpdateMemberAttributesFromGroup = @"onUpdateMemberAttributesFromGroup";
+static NSString *const onUserGroupNamecardUpdated = @"onUserGroupNamecardUpdated";
+
+// UserInfoManagerDelegate
+static NSString *const onSelfUserInfoUpdate = @"onSelfUserInfoUpdate";
+static NSString *const onUserInfoUpdate = @"onUserInfoUpdate";
+
 // RoomManagerDelegate
 static NSString *const onDestroyedFromRoom = @"onDestroyedFromRoom";
 static NSString *const onMemberJoinedFromRoom = @"onMemberJoinedFromRoom";
 static NSString *const onMemberExitedFromRoom = @"onMemberExitedFromRoom";
 static NSString *const onRemovedFromRoom = @"onRemovedFromRoom";
 static NSString *const onRemoveFromRoomByOffline = @"onRemoveFromRoomByOffline";
-static NSString *const onMuteListAddedFromRoom = @"onMuteListAddedFromRoom";
 static NSString *const onMuteListAddedFromRoomWithMap = @"onMuteListAddedFromRoomWithMap";
 static NSString *const onMuteListRemovedFromRoom = @"onMuteListRemovedFromRoom";
 static NSString *const onAdminAddedFromRoom = @"onAdminAddedFromRoom";
@@ -434,5 +439,3 @@ static NSString *const onSpecificationChangedFromRoom = @"onSpecificationChanged
 static NSString *const onAddAllowListMembersFromRoom = @"onAddWhiteListMembersFromRoom";
 static NSString *const onRemoveAllowListMembersFromRoom = @"onRemoveWhiteListMembersFromRoom";
 static NSString *const onAllMemberMuteChangedFromRoom = @"onAllMemberMuteChangedFromRoom";
-
-

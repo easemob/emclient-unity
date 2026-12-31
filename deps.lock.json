@@ -1,0 +1,11 @@
+{
+  "version": "2026.12.30.2",
+  "targets": [
+    "macos-arm64-native",
+    "macos-x86_64-native",
+    "windows-x86_64-native-mt",
+    "windows-x86-native-mt"
+  ],
+  "manifest_sha256": "c8168591b2442e6707578392c45a8d8af8b1f77b8b54436865d2edc3658e11e0",
+  "public_key": "keys/release.pub"
+}

@@ -1,4 +1,10 @@
 cmake_minimum_required(VERSION 3.24)
+if(APPLE AND NOT CMAKE_OSX_ARCHITECTURES)
+    set(CMAKE_OSX_ARCHITECTURES "arm64" CACHE STRING "macOS architecture")
+endif()
+if(APPLE AND NOT CMAKE_OSX_DEPLOYMENT_TARGET)
+    set(CMAKE_OSX_DEPLOYMENT_TARGET "12.0" CACHE STRING "Minimum macOS version")
+endif()
 project(WrapperBuilder LANGUAGES C CXX)
 
 # 设置编译选项
@@ -7,8 +13,9 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
-# 5.x macOS ARM64 依赖包路径（由 imsdk-deps-builder/desktop_bundle.py 生成）
-set(EMCLIENT_DEPENDENCY_ROOT "" CACHE PATH "Desktop bundle containing dependencies.json")
+# 5.x Desktop 依赖包路径（来自 imsdk-deps-builder 2026.12.30.2 OSS，未显式传入时自动探测 thirdparty/<version>/）
+set(EMCLIENT_DEPENDENCY_ROOT "" CACHE PATH "Desktop bundle containing dependencies.json or components.json")
+set(EMCLIENT_WINDOWS_VENDOR_DIR "" CACHE PATH "Optional directory containing Windows prebuilt aosl and agora_*_static.lib")
 
 # 设置target名称
 set(easemob "easemob")
@@ -70,6 +77,9 @@ if(MSVC)
 		-D_WIN32
 		-DCONFIG_WINDOWS
 		-DWIN32_LEAN_AND_MEAN
+		-DNOGDI
+		-DNOMINMAX
+		-D_WINSOCK_DEPRECATED_NO_WARNINGS
                 #-DBUILD_NO=${BUILD_NO}
     )
     
@@ -77,6 +87,7 @@ if(MSVC)
     add_compile_options(
         /W1
         /utf-8
+        /bigobj
         /Zi
         /Od
     )
@@ -88,13 +99,7 @@ if(MSVC)
     set(CMAKE_CONFIGURATION_TYPES "Debug;Release" CACHE STRING "" FORCE)    
 
 else()
-    # 非 MSVC 编译选项（macOS）
-    if(EMCLIENT_DEPENDENCY_ROOT)
-        set(CMAKE_OSX_ARCHITECTURES "arm64" CACHE STRING "macOS architecture" FORCE)
-        set(CMAKE_OSX_DEPLOYMENT_TARGET "12.0" CACHE STRING "Minimum macOS version")
-    else()
-        set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64")
-    endif()
+    # 非 MSVC 编译选项（macOS 5.x，架构与最低系统版本已在 project() 前初始化）
 
     # 获取BUILD_NO
     execute_process(
@@ -154,203 +159,113 @@ include_directories(
     ${EMCLIENT_LINUX_PATH}/3rd_party/facility/include/aut
 )
 
-# 设置平台区分包含目录
-if(CMAKE_GENERATOR MATCHES "Visual Studio")
-
-    if(CMAKE_GENERATOR_PLATFORM STREQUAL "Win32")
-				include_directories(
-					${EMCLIENT_LINUX_PATH}/3rd_party/platform/win/depends32/libevent-2.1.10-stable-x86-static-mt/include
-					${EMCLIENT_LINUX_PATH}/3rd_party/platform/win/depends32/zlib_1.2.11-x86-static-mt/include
-					${EMCLIENT_LINUX_PATH}/3rd_party/platform/win/depends32/boringssl-1.1.1f-x86-static-mt/include
-					${EMCLIENT_LINUX_PATH}/3rd_party/platform/win/depends32/curl_7.80.0-x86-static-md/include
-					${EMCLIENT_LINUX_PATH}/3rd_party/platform/win/depends32/sqlcipher_4.4.3-x86-static-mt-boringssl/include
-					${EMCLIENT_LINUX_PATH}/3rd_party/platform/win/depends32/libzip_1.11.2-x86-static-mt/include
-				)
-
-    elseif(CMAKE_GENERATOR_PLATFORM STREQUAL "x64" OR CMAKE_GENERATOR_PLATFORM STREQUAL "")
-				include_directories(
-					${EMCLIENT_LINUX_PATH}/3rd_party/platform/win/depends/libevent-2.1.10-stable-x64-static-mt/include
-					${EMCLIENT_LINUX_PATH}/3rd_party/platform/win/depends/zlib_1.2.11-x64-static-mt/include
-					${EMCLIENT_LINUX_PATH}/3rd_party/platform/win/depends/boringssl-1.1.1f-x64-static-mt/include
-					${EMCLIENT_LINUX_PATH}/3rd_party/platform/win/depends/curl_7.80.0-x64-static-md/include
-					${EMCLIENT_LINUX_PATH}/3rd_party/platform/win/depends/sqlcipher_4.4.3-x64-static-mt-boringssl/include
-					${EMCLIENT_LINUX_PATH}/3rd_party/platform/win/depends/libzip_1.11.2-x64-static-mt/include
-				)
+# 自动探测由 fetch_deps.py 安装的 5.x 依赖包（按 deps.lock.json 锁定版本）
+if(NOT EMCLIENT_DEPENDENCY_ROOT AND EXISTS "${EMCLIENT_UNITY_PATH}/deps.lock.json")
+    file(READ "${EMCLIENT_UNITY_PATH}/deps.lock.json" _unity_deps_lock)
+    string(JSON _unity_deps_ver GET "${_unity_deps_lock}" version)
+    if(APPLE)
+        if(CMAKE_OSX_ARCHITECTURES STREQUAL "x86_64")
+            set(_auto_dep_candidate "${EMCLIENT_UNITY_PATH}/thirdparty/${_unity_deps_ver}/desktop-macos-x86_64")
+        else()
+            set(_auto_dep_candidate "${EMCLIENT_UNITY_PATH}/thirdparty/${_unity_deps_ver}/desktop-macos-arm64")
+        endif()
+    elseif(WIN32)
+        if(CMAKE_GENERATOR_PLATFORM STREQUAL "Win32" OR CMAKE_SIZEOF_VOID_P EQUAL 4)
+            set(_auto_dep_candidate "${EMCLIENT_UNITY_PATH}/thirdparty/${_unity_deps_ver}/windows-x86-native-mt")
+        else()
+            set(_auto_dep_candidate "${EMCLIENT_UNITY_PATH}/thirdparty/${_unity_deps_ver}/windows-x86_64-native-mt")
+        endif()
     endif()
+    if(DEFINED _auto_dep_candidate AND EXISTS "${_auto_dep_candidate}")
+        set(EMCLIENT_DEPENDENCY_ROOT "${_auto_dep_candidate}" CACHE PATH "Desktop bundle containing dependencies.json or components.json" FORCE)
+        message(STATUS "Auto-detected EMCLIENT_DEPENDENCY_ROOT: ${EMCLIENT_DEPENDENCY_ROOT}")
+    endif()
+endif()
 
-else()
-    if(EMCLIENT_DEPENDENCY_ROOT)
-        find_package(Python3 3.9 REQUIRED COMPONENTS Interpreter)
-        set(_unity_dep_inventory "${CMAKE_CURRENT_BINARY_DIR}/dependency-inventory.json")
-        execute_process(
-            COMMAND "${Python3_EXECUTABLE}" "${EMCLIENT_LINUX_PATH}/desktop/tools/audit_dependencies.py"
-                --bundle "${EMCLIENT_DEPENDENCY_ROOT}" --check-target macos-arm64
-                --configuration "Release" --sqlcipher --output "${_unity_dep_inventory}"
-            COMMAND_ERROR_IS_FATAL ANY
-        )
-        file(READ "${_unity_dep_inventory}" _unity_dep_manifest)
-        string(JSON _dep_inc_root GET "${_unity_dep_manifest}" include_root)
-        string(JSON _dep_inc_count LENGTH "${_unity_dep_manifest}" include_directories)
-        math(EXPR _dep_inc_last "${_dep_inc_count} - 1")
-        set(UNITY_BUNDLE_HEADERS "")
-        foreach(i RANGE ${_dep_inc_last})
-            string(JSON _dir GET "${_unity_dep_manifest}" include_directories ${i})
-            list(APPEND UNITY_BUNDLE_HEADERS "${EMCLIENT_DEPENDENCY_ROOT}/${_dep_inc_root}/${_dir}")
-        endforeach()
-        include_directories(${UNITY_BUNDLE_HEADERS})
-
-        string(JSON _dep_lib_count LENGTH "${_unity_dep_manifest}" libraries)
-        math(EXPR _dep_lib_last "${_dep_lib_count} - 1")
-        set(UNITY_BUNDLE_LIBRARIES "")
-        foreach(i RANGE ${_dep_lib_last})
-            string(JSON _lib_path GET "${_unity_dep_manifest}" libraries ${i} path)
-            list(APPEND UNITY_BUNDLE_LIBRARIES "${EMCLIENT_DEPENDENCY_ROOT}/${_lib_path}")
-        endforeach()
-        set(USE_DESKTOP_BUNDLE TRUE)
+# 设置平台区分包含目录与依赖（统一使用 imsdk-deps-builder 2026.12.30.2+ OSS 依赖包）
+if(EMCLIENT_DEPENDENCY_ROOT AND EXISTS "${EMCLIENT_DEPENDENCY_ROOT}/dependencies.json")
+    find_package(Python3 3.9 REQUIRED COMPONENTS Interpreter)
+    if(APPLE)
+        if(CMAKE_OSX_ARCHITECTURES STREQUAL "x86_64")
+            set(_unity_dep_target "macos-x86_64")
+        else()
+            set(_unity_dep_target "macos-arm64")
+        endif()
+    elseif(WIN32)
+        if(CMAKE_GENERATOR_PLATFORM STREQUAL "Win32" OR CMAKE_SIZEOF_VOID_P EQUAL 4)
+            set(_unity_dep_target "windows-x86")
+        else()
+            set(_unity_dep_target "windows-x64")
+        endif()
     else()
-		include_directories(
-			${EMCLIENT_LINUX_PATH}/3rd_party/platform/darwin/depends_universal/libevent_2.1.10_share_universal/include
-			${EMCLIENT_LINUX_PATH}/3rd_party/platform/darwin/depends_universal/libzip_1.11.2_share_universal/include
-			${EMCLIENT_LINUX_PATH}/3rd_party/platform/darwin/depends_universal/boringssl_1.1.1f_share_universal/include
-			${EMCLIENT_LINUX_PATH}/3rd_party/platform/darwin/depends_universal/curl_7.80.0_share_universal_boringssl/include
-			${EMCLIENT_LINUX_PATH}/3rd_party/platform/darwin/depends_universal/sqlcipher_4.4.3_share_universal_boringssl/include
-			${EMCLIENT_LINUX_PATH}/3rd_party/platform/darwin/depends_universal/libzip_1.11.2_share_universal/include
-		)
+        message(FATAL_ERROR "Unsupported platform for EMCLIENT_DEPENDENCY_ROOT")
     endif()
-endif()
 
-# 设置不同架构和生成器的动态库路径
-if(CMAKE_GENERATOR MATCHES "Visual Studio")
-
-    if(CMAKE_GENERATOR_PLATFORM STREQUAL "Win32")
-		find_library(libcrypto NAMES libcrypto PATHS ${EMCLIENT_LINUX_PATH}/3rd_party/platform/win/depends32/boringssl-1.1.1f-x86-static-mt/lib)
-		find_library(libssl NAMES libssl PATHS ${EMCLIENT_LINUX_PATH}/3rd_party/platform/win/depends32/boringssl-1.1.1f-x86-static-mt/lib)
-		find_library(zlib NAMES zlib PATHS ${EMCLIENT_LINUX_PATH}/3rd_party/platform/win/depends32/zlib_1.2.11-x86-static-mt/lib)
-		find_library(libcurl NAMES libcurl PATHS ${EMCLIENT_LINUX_PATH}/3rd_party/platform/win/depends32/curl_7.80.0-x86-static-md/lib)
-		find_library(libsqlcipher NAMES libsqlcipher PATHS ${EMCLIENT_LINUX_PATH}/3rd_party/platform/win/depends32/sqlcipher_4.4.3-x86-static-mt-boringssl/lib)
-		find_library(libevent_openssl NAMES libevent_openssl PATHS ${EMCLIENT_LINUX_PATH}/3rd_party/platform/win/depends32/libevent-2.1.10-stable-x86-static-mt/lib)
-		find_library(libevent_core NAMES libevent_core PATHS ${EMCLIENT_LINUX_PATH}/3rd_party/platform/win/depends32/libevent-2.1.10-stable-x86-static-mt/lib)
-		find_library(libevent_extra NAMES libevent_extra PATHS ${EMCLIENT_LINUX_PATH}/3rd_party/platform/win/depends32/libevent-2.1.10-stable-x86-static-mt/lib)
-		find_library(libevent NAMES libevent PATHS ${EMCLIENT_LINUX_PATH}/3rd_party/platform/win/depends32/libevent-2.1.10-stable-x86-static-mt/lib)
-		find_library(agora_utils_static NAMES agora_utils_static PATHS ${EMCLIENT_LINUX_PATH}/3rd_party/platform/win/depends32/facility-x86-static-mt-0.0.60.11/lib)
-		find_library(agora_transport_static NAMES agora_transport_static PATHS ${EMCLIENT_LINUX_PATH}/3rd_party/platform/win/depends32/facility-x86-static-mt-0.0.60.11/lib)
-		find_library(agora_ap_static NAMES agora_ap_static PATHS ${EMCLIENT_LINUX_PATH}/3rd_party/platform/win/depends32/facility-x86-static-mt-0.0.60.11/lib)
-		find_library(agora_edge_allocator_static NAMES agora_edge_allocator_static PATHS ${EMCLIENT_LINUX_PATH}/3rd_party/platform/win/depends32/facility-x86-static-mt-0.0.60.11/lib)
-		find_library(agora_generic_report_static NAMES agora_generic_report_static PATHS ${EMCLIENT_LINUX_PATH}/3rd_party/platform/win/depends32/facility-x86-static-mt-0.0.60.11/lib)
-		find_library(libaosl_chat NAMES libaosl PATHS ${EMCLIENT_LINUX_PATH}/3rd_party/platform/win/depends32/aosl_1.3.0-x86-release)
-		find_library(libzip NAMES zip PATHS ${EMCLIENT_LINUX_PATH}/3rd_party/platform/win/depends32/libzip_1.11.2-x86-static-mt/lib)
-
-    elseif(CMAKE_GENERATOR_PLATFORM STREQUAL "x64" OR CMAKE_GENERATOR_PLATFORM STREQUAL "")
-		find_library(libcrypto NAMES libcrypto PATHS ${EMCLIENT_LINUX_PATH}/3rd_party/platform/win/depends/boringssl-1.1.1f-x64-static-mt/lib)
-		find_library(libssl NAMES libssl PATHS ${EMCLIENT_LINUX_PATH}/3rd_party/platform/win/depends/boringssl-1.1.1f-x64-static-mt/lib)
-		find_library(zlib NAMES zlib PATHS ${EMCLIENT_LINUX_PATH}/3rd_party/platform/win/depends/zlib_1.2.11-x64-static-mt/lib)
-		find_library(libcurl NAMES libcurl PATHS ${EMCLIENT_LINUX_PATH}/3rd_party/platform/win/depends/curl_7.80.0-x64-static-md/lib)
-		find_library(libsqlcipher NAMES libsqlcipher PATHS ${EMCLIENT_LINUX_PATH}/3rd_party/platform/win/depends/sqlcipher_4.4.3-x64-static-mt-boringssl/lib)
-		find_library(libevent_openssl NAMES libevent_openssl PATHS ${EMCLIENT_LINUX_PATH}/3rd_party/platform/win/depends/libevent-2.1.10-stable-x64-static-mt/lib)
-		find_library(libevent_core NAMES libevent_core PATHS ${EMCLIENT_LINUX_PATH}/3rd_party/platform/win/depends/libevent-2.1.10-stable-x64-static-mt/lib)
-		find_library(libevent_extra NAMES libevent_extra PATHS ${EMCLIENT_LINUX_PATH}/3rd_party/platform/win/depends/libevent-2.1.10-stable-x64-static-mt/lib)
-		find_library(libevent NAMES libevent PATHS ${EMCLIENT_LINUX_PATH}/3rd_party/platform/win/depends/libevent-2.1.10-stable-x64-static-mt/lib)
-		find_library(agora_utils_static NAMES agora_utils_static PATHS ${EMCLIENT_LINUX_PATH}/3rd_party/platform/win/depends/facility-x64-static-mt-0.0.60.11/lib)
-		find_library(agora_transport_static NAMES agora_transport_static PATHS ${EMCLIENT_LINUX_PATH}/3rd_party/platform/win/depends/facility-x64-static-mt-0.0.60.11/lib)
-		find_library(agora_ap_static NAMES agora_ap_static PATHS ${EMCLIENT_LINUX_PATH}/3rd_party/platform/win/depends/facility-x64-static-mt-0.0.60.11/lib)
-		find_library(agora_edge_allocator_static NAMES agora_edge_allocator_static PATHS ${EMCLIENT_LINUX_PATH}/3rd_party/platform/win/depends/facility-x64-static-mt-0.0.60.11/lib)
-		find_library(agora_generic_report_static NAMES agora_generic_report_static PATHS ${EMCLIENT_LINUX_PATH}/3rd_party/platform/win/depends/facility-x64-static-mt-0.0.60.11/lib)
-		find_library(libaosl_chat NAMES libaosl PATHS ${EMCLIENT_LINUX_PATH}/3rd_party/platform/win/depends/aosl_1.3.0-x64-release)
-		find_library(libzip NAMES zip PATHS ${EMCLIENT_LINUX_PATH}/3rd_party/platform/win/depends/libzip_1.11.2-x64-static-mt/lib)
+    set(_unity_dep_config "Release")
+    if(CMAKE_BUILD_TYPE)
+        set(_unity_dep_config "${CMAKE_BUILD_TYPE}")
     endif()
-    message(STATUS "Found zlib: ${zlib}")
 
+    set(_unity_dep_inventory "${CMAKE_CURRENT_BINARY_DIR}/dependency-inventory.json")
+    execute_process(
+        COMMAND "${Python3_EXECUTABLE}" "${EMCLIENT_LINUX_PATH}/desktop/tools/audit_dependencies.py"
+            --bundle "${EMCLIENT_DEPENDENCY_ROOT}" --check-target "${_unity_dep_target}"
+            --configuration "${_unity_dep_config}" --sqlcipher --output "${_unity_dep_inventory}"
+        COMMAND_ERROR_IS_FATAL ANY
+    )
+    file(READ "${_unity_dep_inventory}" _unity_dep_manifest)
+    string(JSON _dep_inc_root GET "${_unity_dep_manifest}" include_root)
+    string(JSON _dep_inc_count LENGTH "${_unity_dep_manifest}" include_directories)
+    math(EXPR _dep_inc_last "${_dep_inc_count} - 1")
+    set(UNITY_BUNDLE_HEADERS "")
+    foreach(i RANGE ${_dep_inc_last})
+        string(JSON _dir GET "${_unity_dep_manifest}" include_directories ${i})
+        list(APPEND UNITY_BUNDLE_HEADERS "${EMCLIENT_DEPENDENCY_ROOT}/${_dep_inc_root}/${_dir}")
+    endforeach()
+    include_directories(${UNITY_BUNDLE_HEADERS})
+
+    string(JSON _dep_lib_count LENGTH "${_unity_dep_manifest}" libraries)
+    math(EXPR _dep_lib_last "${_dep_lib_count} - 1")
+    set(UNITY_BUNDLE_LIBRARIES "")
+    foreach(i RANGE ${_dep_lib_last})
+        string(JSON _lib_path GET "${_unity_dep_manifest}" libraries ${i} path)
+        list(APPEND UNITY_BUNDLE_LIBRARIES "${EMCLIENT_DEPENDENCY_ROOT}/${_lib_path}")
+    endforeach()
+    set(USE_DESKTOP_BUNDLE TRUE)
+elseif(WIN32 AND EMCLIENT_DEPENDENCY_ROOT AND (EXISTS "${EMCLIENT_DEPENDENCY_ROOT}/manifest.json" OR EXISTS "${EMCLIENT_DEPENDENCY_ROOT}/components.json"))
+    # 直接消费 imsdk-deps-builder 2026.12.30.2+ Windows 开源静态库包（11 个 .lib 含 libz.lib）
+    include_directories("${EMCLIENT_DEPENDENCY_ROOT}/include")
+    file(GLOB UNITY_BUNDLE_LIBRARIES "${EMCLIENT_DEPENDENCY_ROOT}/lib/*.lib")
+    if(NOT UNITY_BUNDLE_LIBRARIES)
+        message(FATAL_ERROR "No .lib files found in ${EMCLIENT_DEPENDENCY_ROOT}/lib")
+    endif()
+    if(EMCLIENT_WINDOWS_VENDOR_DIR AND EXISTS "${EMCLIENT_WINDOWS_VENDOR_DIR}")
+        file(GLOB _win_vendor_libs "${EMCLIENT_WINDOWS_VENDOR_DIR}/*.lib" "${EMCLIENT_WINDOWS_VENDOR_DIR}/lib/*.lib")
+        list(APPEND UNITY_BUNDLE_LIBRARIES ${_win_vendor_libs})
+    endif()
+    set(USE_DESKTOP_BUNDLE TRUE)
 else()
-  if(NOT USE_DESKTOP_BUNDLE)
-	set(DARWIN_DEPENDS_DIR ${EMCLIENT_LINUX_PATH}/3rd_party/platform/darwin/depends_universal)
-	set(DARWIN_BORINGSSL_LIB_DIR ${DARWIN_DEPENDS_DIR}/boringssl_1.1.1f_share_universal/lib)
-	set(DARWIN_CURL_LIB_DIR ${DARWIN_DEPENDS_DIR}/curl_7.80.0_share_universal_boringssl/lib)
-	set(DARWIN_SQLCIPHER_LIB_DIR ${DARWIN_DEPENDS_DIR}/sqlcipher_4.4.3_share_universal_boringssl/lib)
-	set(DARWIN_LIBEVENT_LIB_DIR ${DARWIN_DEPENDS_DIR}/libevent_2.1.10_share_universal/lib)
-	set(DARWIN_FACILITY_LIB_DIR ${DARWIN_DEPENDS_DIR}/facility_static_universal-0.0.60.11/lib)
-	set(DARWIN_AOSL_DIR ${DARWIN_DEPENDS_DIR}/aosl_1.3.0_release)
-	set(DARWIN_LIBZIP_LIB_DIR ${DARWIN_DEPENDS_DIR}/libzip_1.11.2_share_universal/lib)
-
-	unset(libcrypto CACHE)
-	unset(libssl CACHE)
-	unset(libcurl CACHE)
-	unset(libsqlcipher CACHE)
-	unset(libevent_openssl CACHE)
-	unset(libevent_core CACHE)
-	unset(libevent_extra CACHE)
-	unset(libevent_thread CACHE)
-	unset(libevent CACHE)
-	unset(agora_utils_static CACHE)
-	unset(agora_transport_static CACHE)
-	unset(agora_ap_static CACHE)
-	unset(agora_edge_allocator_static CACHE)
-	unset(agora_generic_report_static CACHE)
-	unset(libaosl_chat CACHE)
-	unset(libzip CACHE)
-
-	find_library(libz_tbd NAMES libz.tbd PATHS /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/lib)
-	find_library(security_framework NAMES Security PATHS /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks)
-	find_library(foundation_framework NAMES Foundation PATHS /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks)
-	find_library(libcrypto NAMES crypto.1.1 PATHS ${DARWIN_BORINGSSL_LIB_DIR} NO_DEFAULT_PATH)
-	find_library(libssl NAMES ssl.1.1 PATHS ${DARWIN_BORINGSSL_LIB_DIR} NO_DEFAULT_PATH)
-	#find_library(zlib NAMES zlib PATHS ${DARWIN_DEPENDS_DIR}/zlib_1.2.11_share_universal/lib NO_DEFAULT_PATH)
-	find_library(libcurl NAMES curl.4 PATHS ${DARWIN_CURL_LIB_DIR} NO_DEFAULT_PATH)
-	find_library(libsqlcipher NAMES sqlcipher.0 PATHS ${DARWIN_SQLCIPHER_LIB_DIR} NO_DEFAULT_PATH)
-	find_library(libevent_openssl NAMES event_openssl PATHS ${DARWIN_LIBEVENT_LIB_DIR} NO_DEFAULT_PATH)
-	find_library(libevent_core NAMES event_core PATHS ${DARWIN_LIBEVENT_LIB_DIR} NO_DEFAULT_PATH)
-	find_library(libevent_extra NAMES event_extra PATHS ${DARWIN_LIBEVENT_LIB_DIR} NO_DEFAULT_PATH)
-	find_library(libevent_thread NAMES event_pthreads PATHS ${DARWIN_LIBEVENT_LIB_DIR} NO_DEFAULT_PATH)
-	find_library(libevent NAMES event PATHS ${DARWIN_LIBEVENT_LIB_DIR} NO_DEFAULT_PATH)
-	find_library(agora_utils_static NAMES agora_utils_static PATHS ${DARWIN_FACILITY_LIB_DIR} NO_DEFAULT_PATH)
-	find_library(agora_transport_static NAMES agora_transport_static PATHS ${DARWIN_FACILITY_LIB_DIR} NO_DEFAULT_PATH)
-	find_library(agora_ap_static NAMES agora_ap_static PATHS ${DARWIN_FACILITY_LIB_DIR} NO_DEFAULT_PATH)
-	find_library(agora_edge_allocator_static NAMES agora_edge_allocator_static PATHS ${DARWIN_FACILITY_LIB_DIR} NO_DEFAULT_PATH)
-	find_library(agora_generic_report_static NAMES agora_generic_report_static PATHS ${DARWIN_FACILITY_LIB_DIR} NO_DEFAULT_PATH)
-	find_library(libaosl_chat NAMES aosl PATHS ${DARWIN_AOSL_DIR} NO_DEFAULT_PATH)
-	find_library(libzip NAMES zip.5 PATHS ${DARWIN_LIBZIP_LIB_DIR} NO_DEFAULT_PATH)
-	message(STATUS "Found libz.tbd: ${libz_tbd}")
-	message(STATUS "Found Security.framework: ${security_framework}")
-	message(STATUS "Found Foundation.framework: ${foundation_framework}")
-	message(STATUS "Found libevent: ${libevent_thread}")
-  endif()
-endif()
-
-if(NOT USE_DESKTOP_BUNDLE)
-# 打印找到的库路径（可选）
-message(STATUS "Found libcrypto: ${libcrypto}")
-message(STATUS "Found libssl: ${libssl}")
-#message(STATUS "Found zlib: ${zlib}")
-message(STATUS "Found libcurl: ${libcurl}")
-message(STATUS "Found libsqlcipher: ${libsqlcipher}")
-message(STATUS "Found libevent_openssl: ${libevent_openssl}")
-message(STATUS "Found libevent_core: ${libevent_core}")
-message(STATUS "Found libevent_extra: ${libevent_extra}")
-message(STATUS "Found libevent: ${libevent}")
-message(STATUS "Found agora_utils_static: ${agora_utils_static}")
-message(STATUS "Found agora_transport_static: ${agora_transport_static}")
-message(STATUS "Found agora_ap_static: ${agora_ap_static}")
-message(STATUS "Found agora_edge_allocator_static: ${agora_edge_allocator_static}")
-message(STATUS "Found agora_generic_report_static: ${agora_generic_report_static}")
-message(STATUS "Found libaosl_chat: ${libaosl_chat}")
-message(STATUS "Found libzip: ${libzip}")
-
-# 检查是否找到所有库
-if(NOT libcrypto OR NOT libssl OR NOT libcurl OR NOT libsqlcipher OR
-   NOT libevent_openssl OR NOT libevent_core OR NOT libevent_extra OR NOT libevent OR
-   NOT agora_utils_static OR NOT agora_transport_static OR NOT agora_ap_static OR
-   NOT agora_edge_allocator_static OR NOT agora_generic_report_static
-   OR NOT libzip)
-    message(FATAL_ERROR "Could not find one or more libraries")
-endif()
+    message(FATAL_ERROR
+        "EMCLIENT_DEPENDENCY_ROOT is not set or missing dependencies.json / components.json.\n"
+        "Fetch the pinned 5.x OSS third-party packages (imsdk-deps-builder 2026.12.30.2) first:\n"
+        "  python3 ${CMAKE_CURRENT_SOURCE_DIR}/fetch_deps.py --target macos-arm64-native --assemble-desktop --aosl <aosl> --agora <agora_dir>\n"
+        "Or on Windows:\n"
+        "  python3 ${CMAKE_CURRENT_SOURCE_DIR}/fetch_deps.py --target windows-x86_64-native-mt"
+    )
 endif()
 
 if(USE_DESKTOP_BUNDLE)
     file(STRINGS "${EMCLIENT_LINUX_PATH}/desktop/cmake/CoreSources.txt" EASEMOB_SRC REGEX "^[^#].*\\.(c|cc|cpp)$")
     list(TRANSFORM EASEMOB_SRC PREPEND "${EMCLIENT_LINUX_PATH}/")
-    list(APPEND EASEMOB_SRC
-        "${EMCLIENT_LINUX_PATH}/src/emclient.cpp"
-        "${EMCLIENT_LINUX_PATH}/desktop/platform/emencryptutils_macos.cpp"
-    )
+    list(APPEND EASEMOB_SRC "${EMCLIENT_LINUX_PATH}/src/emclient.cpp")
+    if(APPLE)
+        list(APPEND EASEMOB_SRC "${EMCLIENT_LINUX_PATH}/desktop/platform/emencryptutils_macos.cpp")
+    elseif(WIN32)
+        list(APPEND EASEMOB_SRC
+            "${EMCLIENT_LINUX_PATH}/desktop/platform/emencryptutils_macos.cpp"
+            "${EMCLIENT_LINUX_PATH}/3rd_party/protobuf/google/protobuf/stubs/atomicops_internals_x86_msvc.cc"
+        )
+    endif()
 else()
 set(EASEMOB_SRC
 ${EMCLIENT_LINUX_PATH}/3rd_party/curlcpp/src/curl_easy.cpp
@@ -522,6 +437,13 @@ if(USE_DESKTOP_BUNDLE)
         GVERSION="desktop"
         BUILD_NO=0
     )
+    if(WIN32)
+        target_compile_definitions(${easemob} PRIVATE
+            NGHTTP2_STATICLIB
+            NGHTTP2_NO_SSIZE_T
+            SQLITE_HAS_CODEC
+        )
+    endif()
 endif()
 
 if(APPLE)
@@ -615,27 +537,25 @@ if(APPLE)
 		XCODE_ATTRIBUTE_OTHER_CPLUSPLUSFLAGS "-gdwarf-4 -Xclang -dwarf-version=4"
 	)
 else()
-	target_link_libraries(${SdkWrapper} PRIVATE 
+	target_link_libraries(${SdkWrapper} PRIVATE
 		${easemob}
-		${zlib}
-		${libcrypto}
-		${libssl}
-		${libcurl}
-		${libsqlcipher}
-		${libevent_openssl}
-		${libevent_core}
-		${libevent_extra}
-		${libevent}
-		${agora_utils_static}
-		${agora_transport_static}
-		${agora_ap_static}
-		${agora_edge_allocator_static}
-		${agora_generic_report_static}
-		${libaosl_chat}
-		${libzip}
+		${UNITY_BUNDLE_LIBRARIES}
+		ws2_32
+		crypt32
+		secur32
+		bcrypt
+		iphlpapi
+		dnsapi
+		shlwapi
+		shell32
+		wldap32
+		normaliz
+		advapi32
+		user32
+		userenv
+		psapi
+		winmm
 	)
-
-	target_link_options(${SdkWrapper} PRIVATE "/NODEFAULTLIB:LIBCMT.lib")
 endif()
 
 # 添加目标 CommonWrapper

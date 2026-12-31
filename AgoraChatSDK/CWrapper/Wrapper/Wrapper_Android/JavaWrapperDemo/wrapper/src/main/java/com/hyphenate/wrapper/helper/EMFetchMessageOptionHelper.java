@@ -16,16 +16,13 @@ public class EMFetchMessageOptionHelper {
         EMFetchMessageOption options = new EMFetchMessageOption();
         if (json.optInt("direction") == 0) {
             options.setDirection(EMConversation.EMSearchDirection.UP);
-        }else {
+        } else {
             options.setDirection(EMConversation.EMSearchDirection.DOWN);
         }
-        options.setIsSave(json.getBoolean("isSave"));
-        options.setStartTime(json.getLong("startTime"));
-        options.setEndTime(json.getLong("endTime"));
-        if (json.has("from")){
-            options.setFrom(json.getString("from"));
-        }
-        if (json.has("fromIds")){
+        options.setIsSave(json.optBoolean("isSave", false));
+        options.setStartTime(json.optLong("startTime", -1));
+        options.setEndTime(json.optLong("endTime", -1));
+        if (json.has("fromIds")) {
             List<String> fromIds = new ArrayList<>();
             JSONArray fromIdsArray = json.getJSONArray("fromIds");
             for (int i = 0; i < fromIdsArray.length(); i++) {
@@ -33,48 +30,39 @@ public class EMFetchMessageOptionHelper {
             }
             options.setFromIds(fromIds);
         }
-        if (json.has("types")){
+        if (json.has("types")) {
             List<EMMessage.Type> list = new ArrayList<>();
             JSONArray array = json.getJSONArray("types");
             for (int i = 0; i < array.length(); i++) {
                 int type = array.optInt(i);
                 switch (type) {
-                    case 0: {
+                    case 0:
                         list.add(EMMessage.Type.TXT);
-                    }
-                    break;
-                    case 1: {
+                        break;
+                    case 1:
                         list.add(EMMessage.Type.IMAGE);
-                    }
-                    break;
-                    case 3: {
-                        list.add(EMMessage.Type.LOCATION);
-                    }
-                    break;
-                    case 2: {
+                        break;
+                    case 2:
                         list.add(EMMessage.Type.VIDEO);
-                    }
-                    break;
-                    case 4: {
+                        break;
+                    case 3:
+                        list.add(EMMessage.Type.LOCATION);
+                        break;
+                    case 4:
                         list.add(EMMessage.Type.VOICE);
-                    }
-                    break;
-                    case 5: {
+                        break;
+                    case 5:
                         list.add(EMMessage.Type.FILE);
-                    }
-                    break;
-                    case 6: {
+                        break;
+                    case 6:
                         list.add(EMMessage.Type.CMD);
-                    }
-                    break;
-                    case 7: {
+                        break;
+                    case 7:
                         list.add(EMMessage.Type.CUSTOM);
-                    }
-                    break;
-                    case 8:{
+                        break;
+                    case 8:
                         list.add(EMMessage.Type.COMBINE);
-                    }
-                    break;
+                        break;
                 }
             }
             if (list.size() > 0) {

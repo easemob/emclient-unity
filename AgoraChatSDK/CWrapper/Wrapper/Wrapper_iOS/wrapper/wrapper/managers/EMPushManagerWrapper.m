@@ -19,7 +19,7 @@
     if (self = [super init]) {
         [self registerEaseListener];
     }
-    
+
     return self;
 }
 
@@ -29,49 +29,35 @@
     NSString *ret = nil;
     if ([getImPushConfig isEqualToString:method]) {
         ret = [self getImPushConfig:params callback:callback];
-    }
-    else if([getImPushConfigFromServer isEqualToString:method]){
+    } else if ([getImPushConfigFromServer isEqualToString:method]) {
         ret = [self getImPushConfigFromServer:params callback:callback];
-    }
-    else if([updatePushNickname isEqualToString:method]){
+    } else if ([updatePushNickname isEqualToString:method]) {
         ret = [self updatePushNickname:params callback:callback];
-    }
-    else if([updateImPushStyle isEqualToString:method]){
+    } else if ([updateImPushStyle isEqualToString:method]) {
         ret = [self updateImPushStyle:params callback:callback];
-    }
-    else if ([reportPushAction isEqualToString:method]) {
+    } else if ([reportPushAction isEqualToString:method]) {
         ret = [self reportPushAction:params callback:callback];
-    }
-    else if ([setConversationSilentMode isEqualToString:method]) {
+    } else if ([setConversationSilentMode isEqualToString:method]) {
         ret = [self setConversationSilentMode:params callback:callback];
-    }
-    else if ([removeConversationSilentMode isEqualToString:method]) {
+    } else if ([removeConversationSilentMode isEqualToString:method]) {
         ret = [self removeConversationSilentMode:params callback:callback];
-    }
-    else if ([fetchConversationSilentMode isEqualToString:method]) {
+    } else if ([fetchConversationSilentMode isEqualToString:method]) {
         ret = [self fetchConversationSilentMode:params callback:callback];
-    }
-    else if ([setSilentModeForAll isEqualToString:method]) {
+    } else if ([setSilentModeForAll isEqualToString:method]) {
         ret = [self setSilentModeForAll:params callback:callback];
-    }
-    else if ([fetchSilentModeForAll isEqualToString:method]) {
+    } else if ([fetchSilentModeForAll isEqualToString:method]) {
         ret = [self fetchSilentModeForAll:params callback:callback];
-    }
-    else if ([fetchSilentModeForConversations isEqualToString:method]) {
+    } else if ([fetchSilentModeForConversations isEqualToString:method]) {
         ret = [self fetchSilentModeForConversations:params callback:callback];
-    }
-    else if ([setPreferredNotificationLanguage isEqualToString:method]) {
+    } else if ([setPreferredNotificationLanguage isEqualToString:method]) {
         ret = [self setPreferredNotificationLanguage:params callback:callback];
-    }
-    else if ([fetchPreferredNotificationLanguage isEqualToString:method]) {
+    } else if ([fetchPreferredNotificationLanguage isEqualToString:method]) {
         ret = [self fetchPreferredNotificationLanguage:params callback:callback];
-    }
-    else if ([getPushTemplate isEqualToString:method]) {
+    } else if ([getPushTemplate isEqualToString:method]) {
         ret = [self getPushTemplate:params callback:callback];
-    }
-    else if ([setPushTemplate isEqualToString:method]) {
+    } else if ([setPushTemplate isEqualToString:method]) {
         ret = [self setPushTemplate:params callback:callback];
-    }else {
+    } else {
         ret = [super onMethodCall:method params:params callback:callback];
     }
     return ret;
@@ -85,8 +71,7 @@
 
 - (NSString *)getImPushConfigFromServer:(NSDictionary *)params callback:(EMWrapperCallback *)callback {
     __weak EMPushManagerWrapper *weakSelf = self;
-    [EMClient.sharedClient.pushManager getPushNotificationOptionsFromServerWithCompletion:^(EMPushOptions *aOptions, EMError *aError)
-     {
+    [EMClient.sharedClient.pushManager getPushNotificationOptionsFromServerWithCompletion:^(EMPushOptions *aOptions, EMError *aError) {
         [weakSelf wrapperCallback:callback error:aError object:[aOptions toJson]];
     }];
     return nil;
@@ -96,8 +81,7 @@
     __weak EMPushManagerWrapper *weakSelf = self;
     NSString *nickname = params[@"nickname"];
     [EMClient.sharedClient.pushManager updatePushDisplayName:nickname
-                                                  completion:^(NSString * _Nonnull aDisplayName, EMError * _Nonnull aError)
-     {
+                                                  completion:^(NSString * _Nullable aDisplayName, EMError * _Nullable aError) {
         [weakSelf wrapperCallback:callback error:aError object:aDisplayName];
     }];
     return nil;
@@ -106,30 +90,26 @@
 - (NSString *)updateImPushStyle:(NSDictionary *)params callback:(EMWrapperCallback *)callback {
     __weak EMPushManagerWrapper *weakSelf = self;
     EMPushDisplayStyle pushStyle = [params[@"pushStyle"] intValue];
-    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-        EMError *aError = [EMClient.sharedClient.pushManager updatePushDisplayStyle:pushStyle];
-        dispatch_async(dispatch_get_main_queue(), ^{
-            [weakSelf wrapperCallback:callback error:aError object:nil];
-        });
-    });
+    [EMClient.sharedClient.pushManager updatePushDisplayStyle:pushStyle
+                                                   completion:^(EMError * _Nullable aError) {
+        [weakSelf wrapperCallback:callback error:aError object:nil];
+    }];
     return nil;
 }
 
 - (NSString *)reportPushAction:(NSDictionary *)params callback:(EMWrapperCallback *)callback {
-    // TODO： no support
     return nil;
 }
 
 - (NSString *)setConversationSilentMode:(NSDictionary *)params callback:(EMWrapperCallback *)callback {
     __weak EMPushManagerWrapper *weakSelf = self;
-    NSString *conversaionId = params[@"convId"];
+    NSString *conversationId = params[@"convId"];
     EMConversationType type = [EMConversation typeFromInt:[params[@"convType"] intValue]];
-    EMSilentModeParam *silmentParam = [EMSilentModeParam formJson:params[@"param"]];
-    [EMClient.sharedClient.pushManager setSilentModeForConversation:conversaionId
+    EMSilentModeParam *silentParam = [EMSilentModeParam formJson:params[@"param"]];
+    [EMClient.sharedClient.pushManager setSilentModeForConversation:conversationId
                                                    conversationType:type
-                                                             params:silmentParam
-                                                         completion:^(EMSilentModeResult * _Nullable aResult, EMError * _Nullable aError)
-     {
+                                                             params:silentParam
+                                                         completion:^(EMSilentModeResult * _Nullable aResult, EMError * _Nullable aError) {
         [weakSelf wrapperCallback:callback error:aError object:[aResult toJson]];
     }];
     return nil;
@@ -137,12 +117,11 @@
 
 - (NSString *)removeConversationSilentMode:(NSDictionary *)params callback:(EMWrapperCallback *)callback {
     __weak EMPushManagerWrapper *weakSelf = self;
-    NSString *conversaionId = params[@"convId"];
+    NSString *conversationId = params[@"convId"];
     EMConversationType type = [EMConversation typeFromInt:[params[@"convType"] intValue]];
-    [EMClient.sharedClient.pushManager clearRemindTypeForConversation:conversaionId
+    [EMClient.sharedClient.pushManager clearRemindTypeForConversation:conversationId
                                                      conversationType:type
-                                                           completion:^(EMSilentModeResult * _Nullable aResult, EMError * _Nullable aError)
-     {
+                                                           completion:^(EMSilentModeResult * _Nullable aResult, EMError * _Nullable aError) {
         [weakSelf wrapperCallback:callback error:aError object:[aResult toJson]];
     }];
     return nil;
@@ -150,9 +129,9 @@
 
 - (NSString *)fetchConversationSilentMode:(NSDictionary *)params callback:(EMWrapperCallback *)callback {
     __weak EMPushManagerWrapper *weakSelf = self;
-    NSString *conversaionId = params[@"convId"];
+    NSString *conversationId = params[@"convId"];
     EMConversationType type = [EMConversation typeFromInt:[params[@"convType"] intValue]];
-    [EMClient.sharedClient.pushManager getSilentModeForConversation:conversaionId
+    [EMClient.sharedClient.pushManager getSilentModeForConversation:conversationId
                                                    conversationType:type
                                                          completion:^(EMSilentModeResult * _Nullable aResult, EMError * _Nullable aError) {
         [weakSelf wrapperCallback:callback error:aError object:[aResult toJson]];
@@ -162,8 +141,8 @@
 
 - (NSString *)setSilentModeForAll:(NSDictionary *)params callback:(EMWrapperCallback *)callback {
     __weak EMPushManagerWrapper *weakSelf = self;
-    EMSilentModeParam *silmentParam = [EMSilentModeParam formJson:params[@"param"]];
-    [EMClient.sharedClient.pushManager setSilentModeForAll:silmentParam
+    EMSilentModeParam *silentParam = [EMSilentModeParam formJson:params[@"param"]];
+    [EMClient.sharedClient.pushManager setSilentModeForAll:silentParam
                                                 completion:^(EMSilentModeResult * _Nullable aResult, EMError * _Nullable aError) {
         [weakSelf wrapperCallback:callback error:aError object:[aResult toJson]];
     }];
@@ -172,8 +151,7 @@
 
 - (NSString *)fetchSilentModeForAll:(NSDictionary *)params callback:(EMWrapperCallback *)callback {
     __weak EMPushManagerWrapper *weakSelf = self;
-    [EMClient.sharedClient.pushManager getSilentModeForAllWithCompletion:^(EMSilentModeResult * _Nullable aResult, EMError * _Nullable aError)
-     {
+    [EMClient.sharedClient.pushManager getSilentModeForAllWithCompletion:^(EMSilentModeResult * _Nullable aResult, EMError * _Nullable aError) {
         [weakSelf wrapperCallback:callback error:aError object:[aResult toJson]];
     }];
     return nil;
@@ -182,22 +160,21 @@
 - (NSString *)fetchSilentModeForConversations:(NSDictionary *)params callback:(EMWrapperCallback *)callback {
     __weak EMPushManagerWrapper *weakSelf = self;
     NSMutableArray *conversations = [NSMutableArray array];
-    for (NSString *conversaitonId in params.allKeys) {
-        EMConversationType type = [EMConversation typeFromInt:[params[conversaitonId] intValue]];
-        EMConversation *conversation = [EMClient.sharedClient.chatManager getConversation:conversaitonId type:type createIfNotExist:YES];
-        [conversations addObject:conversation];
+    for (NSString *conversationId in params.allKeys) {
+        EMConversationType type = [EMConversation typeFromInt:[params[conversationId] intValue]];
+        EMConversation *conversation = [EMClient.sharedClient.chatManager getConversation:conversationId type:type createIfNotExist:YES];
+        if (conversation) {
+            [conversations addObject:conversation];
+        }
     }
-    
-    
+
     [EMClient.sharedClient.pushManager getSilentModeForConversations:conversations
-                                                          completion:^(NSDictionary<NSString *,EMSilentModeResult *> * _Nullable aResult, EMError * _Nullable aError)
-     {
-        
+                                                          completion:^(NSDictionary<NSString *, EMSilentModeResult *> * _Nullable aResult, EMError * _Nullable aError) {
         NSMutableDictionary *tmpDict = [NSMutableDictionary dictionary];
         for (NSString *conversationId in aResult.allKeys) {
             tmpDict[conversationId] = [aResult[conversationId] toJson];
         }
-        
+
         [weakSelf wrapperCallback:callback error:aError object:tmpDict];
     }];
     return nil;
@@ -214,13 +191,13 @@
 
 - (NSString *)fetchPreferredNotificationLanguage:(NSDictionary *)params callback:(EMWrapperCallback *)callback {
     __weak EMPushManagerWrapper *weakSelf = self;
-    [EMClient.sharedClient.pushManager getPreferredNotificationLanguageCompletion:^(NSString * _Nullable aLaguangeCode, EMError * _Nullable aError) {
-        [weakSelf wrapperCallback:callback error:aError object:aLaguangeCode];
+    [EMClient.sharedClient.pushManager getPreferredNotificationLanguageCompletion:^(NSString * _Nullable aLanguageCode, EMError * _Nullable aError) {
+        [weakSelf wrapperCallback:callback error:aError object:aLanguageCode];
     }];
     return nil;
 }
 
-- (NSString *)getPushTemplate:(NSDictionary *)params callback:(EMWrapperCallback *)callback {
+- (NSString *)setPushTemplate:(NSDictionary *)params callback:(EMWrapperCallback *)callback {
     __weak EMPushManagerWrapper *weakSelf = self;
     NSString *pushTemplateName = params[@"pushTemplateName"];
     [EMClient.sharedClient.pushManager setPushTemplate:pushTemplateName completion:^(EMError * _Nullable aError) {
@@ -229,7 +206,7 @@
     return nil;
 }
 
-- (NSString *)setPushTemplate:(NSDictionary *)params callback:(EMWrapperCallback *)callback {
+- (NSString *)getPushTemplate:(NSDictionary *)params callback:(EMWrapperCallback *)callback {
     __weak EMPushManagerWrapper *weakSelf = self;
     [EMClient.sharedClient.pushManager getPushTemplate:^(NSString * _Nullable aPushTemplateName, EMError * _Nullable aError) {
         [weakSelf wrapperCallback:callback error:aError object:aPushTemplateName];
@@ -237,8 +214,8 @@
     return nil;
 }
 
-- (void)registerEaseListener{
-    
+- (void)registerEaseListener {
+
 }
 
 @end
